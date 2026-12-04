@@ -96,6 +96,8 @@ export const Access = {
   PostingInvoiceHospital: 13,
   // Authorize Claims > DCU Tracking > Claim Report has no click handler: gated like Claim Tracking, position 16.
   AuthorizeDcuReport: 16,
+  // Authorize Claims > Claim Tracking > Claim Report 1 to 4 (FrmClaimRpt .. FrmClaimRpt4: CheckAccess(16)).
+  AuthorizeClaimTracking: 16,
   // Receipt > Others has no click handler: gated like Receipt Tracking, position 9.
   ReceiptOthers: 9,
   // Payment > Contra Allocation has no click handler: gated like Finance > Suspend / Active, position 12.

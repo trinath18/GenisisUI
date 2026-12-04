@@ -57,6 +57,7 @@ import { RefundListingPage } from './pages/contributionBilling/RefundListingPage
 import { StorageEntryPage } from './pages/claimBordx/StorageEntryPage'
 import { UpdateBordxPage } from './pages/claimBordx/UpdateBordxPage'
 import { DcuReportPage } from './pages/authorize/DcuReportPage'
+import { ClaimTrackingPage } from './pages/authorize/ClaimTrackingPage'
 import { InvoiceHospitalPage } from './pages/posting/InvoiceHospitalPage'
 import { ReceiptMemberPage } from './pages/receipt/ReceiptMemberPage'
 import { ReceiptPayorPage } from './pages/receipt/ReceiptPayorPage'
@@ -447,6 +448,30 @@ const pageRoutes = (
       element={
         <RequireAccess position={Access.ReceiptOthers}>
           <ReceiptOthersPage />
+        </RequireAccess>
+      }
+    />
+    <Route
+      path="authorize/claim-report-1"
+      element={
+        <RequireAccess position={Access.AuthorizeClaimTracking}>
+          <ClaimTrackingPage key={1} form={1} />
+        </RequireAccess>
+      }
+    />
+    <Route
+      path="authorize/claim-report-3"
+      element={
+        <RequireAccess position={Access.AuthorizeClaimTracking}>
+          <ClaimTrackingPage key={3} form={3} />
+        </RequireAccess>
+      }
+    />
+    <Route
+      path="authorize/claim-report-4"
+      element={
+        <RequireAccess position={Access.AuthorizeClaimTracking}>
+          <ClaimTrackingPage key={4} form={4} />
         </RequireAccess>
       }
     />

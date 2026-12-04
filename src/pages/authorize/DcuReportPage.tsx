@@ -159,7 +159,7 @@ export function DcuReportPage() {
   const blank = (name: keyof Values, label: string) => <CheckField label={label} {...register(name as never)} />
 
   return (
-    <PageShell title="Claim Tracking" subtitle="Claim and case reports by report type and selection.">
+    <PageShell title="DCU Reports" subtitle="Claim and case reports by report type and selection.">
       <form onSubmit={(e: FormEvent) => void search(e)} noValidate className="screen-form">
         {!listOnly && (
           <>

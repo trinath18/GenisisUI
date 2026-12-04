@@ -88,10 +88,13 @@ export const menuSections: MenuSection[] = [
     ],
   },
   {
-    // Authorize Claims of the desktop menu: Claim Tracking is the desktop's DCU Tracking > Claim Report (FrmDCUReport1; the Jupiter report is the same form), shown under one name; Claim Pass to A/C opens Worksheet > Send to A/C: no form has its name, and FrmWksSendToAC ("Claims Send To A/C") is the form that passes claims to accounts.
+    // Authorize Claims of the desktop menu: Claim Tracking > Claim Report 1, 3 and 4 (FrmClaimRpt, FrmClaimRpt3, FrmClaimRpt4; Claim Report 2 still to migrate) and DCU Tracking > Claim Report are built (the Jupiter report is the same form); Claim Pass to A/C opens Worksheet > Send to A/C: no form has its name, and FrmWksSendToAC ("Claims Send To A/C") is the form that passes claims to accounts.
     label: 'Authorize Claims',
     items: [
-      { to: '/authorize/dcu-report', label: 'Claim Tracking', access: Access.AuthorizeDcuReport },
+      { to: '/authorize/claim-report-1', label: 'Claim Report 1', access: Access.AuthorizeClaimTracking, group: 'Claim Tracking' },
+      { to: '/authorize/claim-report-3', label: 'Claim Report 3', access: Access.AuthorizeClaimTracking, group: 'Claim Tracking' },
+      { to: '/authorize/claim-report-4', label: 'Claim Report 4', access: Access.AuthorizeClaimTracking, group: 'Claim Tracking' },
+      { to: '/authorize/dcu-report', label: 'Claim Report', access: Access.AuthorizeDcuReport, group: 'DCU Tracking' },
       { to: '/worksheet/send-to-accounts', label: 'Claim Pass to A/C', access: Access.WorksheetSendToAccounts },
     ],
   },
