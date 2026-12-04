@@ -20,7 +20,7 @@ const targets: Record<string, ScanTarget> = {
   LOB002: { label: 'Remove Worksheet', route: '/claim-bordx/remove-worksheet' },
   LOB003: { label: 'Print Bordx', route: null },
   LOB004: { label: 'Bordx Tracking', route: null },
-  LOB005: { label: 'Claim Tracking', route: null },
+  LOB005: { label: 'Claim Tracking', route: '/authorize/dcu-report' },
   LOB006: { label: 'Claim Tracking 2', route: null },
   LOB007: { label: 'Claim Tracking 3', route: null },
   LOB008: { label: 'Claim Tracking 4', route: null },
