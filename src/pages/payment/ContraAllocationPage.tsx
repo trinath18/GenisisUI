@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { CheckField, DateField, SelectField, TextField } from '../../components/Field'
@@ -28,12 +27,13 @@ import {
   updateProblem,
 } from './contraAllocationRules'
 import type { ContraRow, SearchResult, SearchValues } from './contraAllocationRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/payment/contra-allocation'
 const columns: GridColumn<ContraRow>[] = contraColumns.map((c, i) => ({ key: `c${i}`, label: c.label, value: c.value, align: c.right ? 'right' : undefined }))
 
 export function ContraAllocationPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [busy, setBusy] = useState(false)
   const [allocationNo, setAllocationNo] = useState<string | null>(null)
   const list = useTickList<ContraRow>(rowKey, tickProblem)
@@ -125,7 +125,7 @@ export function ContraAllocationPage() {
           <span className="spacer" />
           <Stat label="Record(s)" value={list.rows.length} />
           {allocationNo && <Stat label="Allocation No" value={allocationNo} />}
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

@@ -3,7 +3,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { CheckField, ComboField, DateField, NumberField, ReadField, SelectField, TextField } from '../../components/Field'
@@ -41,6 +40,7 @@ import {
   updateRequest,
 } from './receiptMemberRules'
 import type { EntryValues, MemberRow, MemberSearchResult, OfficialLine, ReceiptApiRow, SearchValues, StageValues } from './receiptMemberRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/receipt/from-member'
 const columns: GridColumn<MemberRow>[] = memberColumns.map((c, i) => ({
@@ -52,7 +52,7 @@ const columns: GridColumn<MemberRow>[] = memberColumns.map((c, i) => ({
 type AllValues = EntryValues & StageValues
 
 export function ReceiptMemberPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [busy, setBusy] = useState(false)
   const [rows, setRows] = useState<MemberRow[]>([])
@@ -353,7 +353,7 @@ export function ReceiptMemberPage() {
         <Stat label="Received Amt" value={formatMoney(received)} />
         <Stat label="Checked Amt" value={formatMoney(checkedAmount)} />
         <Stat label="Records" value={rows.length} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

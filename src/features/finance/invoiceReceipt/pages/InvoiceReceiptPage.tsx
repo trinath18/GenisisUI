@@ -3,7 +3,6 @@
 // with the next RecSeq number, or (manual) with a typed receipt number.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useQuery } from '@tanstack/react-query'
@@ -22,6 +21,7 @@ import { dmyDate, optionalText } from '../../../../lib/validation'
 import { invoiceReceiptApi } from '../api/invoiceReceiptApi'
 import { overpaymentWarning, receiptDefaults, receiptProblem } from '../receiptRules'
 import type { CodeName, InvoiceSearchResult, OutstandingInvoice, ReceiptRow } from '../types'
+import { useCloseScreen } from '../../../../components/screenTab'
 
 interface SearchValues {
   invoiceNoFrom: string
@@ -124,7 +124,7 @@ const receiptColumns: GridColumn<ReceiptRow>[] = [
  * Payment Receipt (legacy frmReceiptAdjustment, rebuilt): only invoices already part paid, to receipt the balance still owed.
  */
 export function InvoiceReceiptPage({ manual = false, shortPayment = false }: { manual?: boolean; shortPayment?: boolean }) {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useQuery({ queryKey: ['finance', 'invoice-receipt', 'lookups'], queryFn: invoiceReceiptApi.lookups })
   const [result, setResult] = useState<InvoiceSearchResult | null>(null)
   const [selected, setSelected] = useState<OutstandingInvoice | null>(null)
@@ -276,7 +276,7 @@ export function InvoiceReceiptPage({ manual = false, shortPayment = false }: { m
           <span className="spacer" />
           <Stat label="Invoices" value={result?.rows.length ?? 0} />
           <Stat label="Total Outstanding" value={money(result?.totalOutstanding ?? 0)} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Exit
           </Button>
         </ActionBar>

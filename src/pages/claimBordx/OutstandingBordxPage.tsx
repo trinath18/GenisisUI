@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -28,6 +27,7 @@ import {
   outstandingSchema,
 } from './outstandingBordxRules'
 import type { OutstandingResult, OutstandingRow, OutstandingSection, OutstandingValues } from './outstandingBordxRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/outstanding'
 
@@ -50,7 +50,7 @@ function gridColumns(section: OutstandingSection['key'], summary: boolean): Grid
 }
 
 export function OutstandingBordxPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const payors = useQuery({
     queryKey: ['outstanding-bordx', 'payors'],
     queryFn: async () => (await api.get<ControlPayor[]>(`${base}/payors`)).data,
@@ -147,7 +147,7 @@ export function OutstandingBordxPage() {
         </Button>
         <span className="spacer" />
         {result?.totalDue != null && <Stat label="Total Due" value={formatMoney(result.totalDue)} />}
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

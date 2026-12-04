@@ -2,7 +2,6 @@
 // date the original invoice was received (OIR date), the invoice date and the hospital. Go locks the case and version until Clear, as the desktop did.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -13,6 +12,7 @@ import { ask, notify } from '../../lib/notifyStore'
 import { api, errorMessage } from '../../api/client'
 import { hospitalEnabled, invoiceLabel, originalDefaults, originalSchema, showProblem, updateProblem, updateRequest, valuesOf } from './invoiceOriginalRules'
 import type { OriginalInvoice, OriginalValues } from './invoiceOriginalRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 interface HospitalOption {
   code: string
@@ -20,7 +20,7 @@ interface HospitalOption {
 }
 
 export function InvoiceOriginalUpdatePage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [invoices, setInvoices] = useState<OriginalInvoice[]>([])
   const [picked, setPicked] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -143,7 +143,7 @@ export function InvoiceOriginalUpdatePage() {
             Clear
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Exit
           </Button>
         </ActionBar>

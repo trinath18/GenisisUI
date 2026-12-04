@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { ComboField, SelectField, TextField } from '../../components/Field'
@@ -19,6 +18,7 @@ import { DateRange, TextRange } from '../worksheet/RangeFields'
 import { useWorksheetLookups } from '../worksheet/useWorksheetLookups'
 import { healthOptions, modeOptions, sourceOptions, trackingColumns, trackingDefaults, trackingParams, trackingSchema } from './receiptTrackingRules'
 import type { DetailRow, SummaryRow, TrackingResult, TrackingValues } from './receiptTrackingRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/receipt/tracking'
 
@@ -31,7 +31,7 @@ function gridColumns<T extends object>(
 }
 
 export function ReceiptTrackingPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<TrackingResult | null>(null)
@@ -131,7 +131,7 @@ export function ReceiptTrackingPage() {
         <span className="spacer" />
         <Stat label="Records" value={result?.count ?? 0} />
         <Stat label="Total Amt" value={formatMoney(result?.totalAmount ?? 0)} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

@@ -2,7 +2,6 @@
 // takes. Search CR and Search DN list the credit and the debit lines alone.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useQuery } from '@tanstack/react-query'
@@ -32,6 +31,7 @@ import {
   yesNoOptions,
 } from './invoiceHospitalRules'
 import type { HospitalLookups, HospitalValues, KeyedLine } from './invoiceHospitalRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/posting/invoice-hospital'
 
@@ -59,7 +59,7 @@ const options = (list: { code: string; name: string }[] | undefined, showCode = 
 
 /** Posting &gt; Invoice &gt; Hospital (legacy frmPostingInvoiceHosp). */
 export function InvoiceHospitalPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useQuery({
     queryKey: ['posting', 'invoice-hospital', 'lookups'],
     queryFn: async () => (await api.get<HospitalLookups>(`${base}/lookups`)).data,
@@ -228,7 +228,7 @@ export function InvoiceHospitalPage() {
           <Stat label="DR Amt" value={formatMoney(result?.debitTotal ?? 0)} />
           <Stat label="CR Amt" value={formatMoney(result?.creditTotal ?? 0)} />
           <Stat label="Posted" value={result?.posted ? 'Yes' : 'No'} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Exit
           </Button>
         </ActionBar>

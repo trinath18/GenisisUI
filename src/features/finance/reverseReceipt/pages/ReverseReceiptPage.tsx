@@ -2,7 +2,6 @@
 // reverse it: a new receipt with the negative amount (and negative claim lines) is created; the original is never deleted.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useQuery } from '@tanstack/react-query'
@@ -21,6 +20,7 @@ import { dmyDate, optionalText } from '../../../../lib/validation'
 import { receiptEnquiryApi } from '../../receiptEnquiry/api/receiptEnquiryApi'
 import type { CodeName, ReceiptAllocation, ReceiptDetail, ReceiptRow, ReceiptSearchResult } from '../../receiptEnquiry/types'
 import { currentPeriod, reversalProblem, reverseProblem } from '../reverseRules'
+import { useCloseScreen } from '../../../../components/screenTab'
 
 interface Values {
   receiptNoFrom: string
@@ -93,7 +93,7 @@ const lineColumns: GridColumn<ReceiptAllocation>[] = [
 
 /** Finance &gt; Reverse Receipt. */
 export function ReverseReceiptPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useQuery({ queryKey: ['finance', 'receipt-enquiry', 'lookups'], queryFn: receiptEnquiryApi.lookups })
   const [result, setResult] = useState<ReceiptSearchResult | null>(null)
   const [detail, setDetail] = useState<ReceiptDetail | null>(null)
@@ -184,7 +184,7 @@ export function ReverseReceiptPage() {
           </Button>
           <span className="spacer" />
           <Stat label="Records" value={result?.rows.length ?? 0} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Exit
           </Button>
         </ActionBar>

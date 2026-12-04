@@ -3,7 +3,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useQuery } from '@tanstack/react-query'
@@ -47,6 +46,7 @@ import {
   wsStatusOptions,
 } from './receiptPayorRules'
 import type { EntryValues, Line, Mode, OfficialLine, PayorSearchResult, SearchValues, StageValues } from './receiptPayorRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/receipt/from-payor'
 type AllValues = EntryValues & StageValues
@@ -57,7 +57,7 @@ const gridColumns: Record<Mode, GridColumn<Line>[]> = { bordx: toGrid(bordxColum
 const csvColumns = { bordx: bordxColumns, worksheet: wsColumns }
 
 export function ReceiptPayorPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [busy, setBusy] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
@@ -465,7 +465,7 @@ export function ReceiptPayorPage() {
         <Stat label="Tot. Rec. Amt" value={formatMoney(totals.received)} />
         <Stat label="Checked Amt" value={formatMoney(checkedAmount)} />
         <Stat label="Records" value={lines.length} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

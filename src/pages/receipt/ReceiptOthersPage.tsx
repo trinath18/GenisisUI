@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useQuery } from '@tanstack/react-query'
@@ -34,12 +33,13 @@ import {
   yearOptions,
 } from './receiptOthersRules'
 import type { EntryValues, Hospital, ReceiptRow, SearchResult, SearchValues } from './receiptOthersRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/receipt/others'
 const columns: GridColumn<ReceiptRow>[] = receiptColumns.map((c, i) => ({ key: `c${i}`, label: c.label, value: c.value, align: c.right ? 'right' : undefined }))
 
 export function ReceiptOthersPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const hospitals = useQuery({
     queryKey: ['receipt-others', 'hospitals'],
     queryFn: async () => (await api.get<Hospital[]>(`${base}/hospitals`)).data,
@@ -239,7 +239,7 @@ export function ReceiptOthersPage() {
             Delete
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

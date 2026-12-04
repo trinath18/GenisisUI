@@ -2,7 +2,6 @@
 // worksheet's close date, payor, bordx date and batch. Print to File gives the listed invoices the day's next batch, marks them as printed and downloads the list; Preview
 // downloads it without marking anything; Update gives the ticked worksheets' member-paid invoices their accounting month and year.
 
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -35,6 +34,7 @@ import {
 } from './invoiceAccountingRules'
 import type { MemberAccountingRow, MemberFilterValues } from './invoiceAccountingRules'
 import { useAccountingList } from './useAccountingList'
+import { useCloseScreen } from '../../components/screenTab'
 
 const money = (n: number | null) => (n == null ? '' : formatMoney(n))
 
@@ -68,7 +68,7 @@ const thisYear = new Date().getFullYear()
 const years = periodYearOptions(thisYear)
 
 export function InvoiceMemberAccountingPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const {
     register,
     handleSubmit,
@@ -195,7 +195,7 @@ export function InvoiceMemberAccountingPage() {
             <Stat label="Selected" value={list.checked.size} />
             <Stat label="Total Amt" value={formatMoney(totalPayable(list.rows))} />
             <Stat label="Seq No" value={batch} />
-            <Button variant="link" onClick={() => navigate('/')}>
+            <Button variant="link" onClick={closeScreen}>
               Exit
             </Button>
           </ActionBar>

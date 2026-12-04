@@ -115,8 +115,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .disabled { color: var(--disabled-text) !important; cursor: not-allowed; }
 
 /* ---- The frame (Genesis FIS AppShell): coloured top bar, fixed menu down the left, the page ---- */
-.shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: 60px minmax(0, 1fr); height: 100vh; }
-.shell.menu-hidden, .shell.narrow { grid-template-columns: minmax(0, 1fr); }
+.shell { display: grid; grid-template-columns: calc(280px * var(--menu-zoom, 1)) minmax(0, 1fr); grid-template-rows: 60px minmax(0, 1fr); height: 100vh; }
+.shell.menu-hidden, .shell.narrow, .shell.home { grid-template-columns: minmax(0, 1fr); }
 .appbar { grid-column: 1 / -1; position: relative; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 10px; color: var(--on-accent);
   background-image: linear-gradient(90deg, var(--appbar-from) 0%, var(--appbar-to) 100%); border-bottom: 1px solid rgb(0 0 0 / 15%); }
 .appbar-title { font-size: 20px; font-weight: 650; letter-spacing: 0.4px; }
@@ -131,11 +131,14 @@ button.icon-button:hover:not(:disabled) { transform: none; }
 
 .app-menu { background: var(--menu-bg); border-right: 1px solid var(--border); overflow-y: auto; padding: 8px 0 16px; }
 .app-menu[hidden] { display: none; }
-.shell.narrow .app-menu { position: fixed; top: 60px; bottom: 0; left: 0; width: min(280px, 86vw); z-index: 25; box-shadow: 4px 0 24px rgb(0 0 0 / 25%); }
+.shell.narrow .app-menu { position: fixed; top: 60px; bottom: 0; left: 0; width: min(calc(280px * var(--menu-zoom, 1)), 86vw); z-index: 25; box-shadow: 4px 0 24px rgb(0 0 0 / 25%); }
 .menu-scrim { position: fixed; inset: 60px 0 0; z-index: 24; background: rgb(15 23 42 / 40%); }
-.menu-link, .menu-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: calc(100% - 16px); margin: 1px 8px; padding: 6px 12px;
+.menu-link, .menu-group-head, button.menu-home { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: calc(100% - 16px); margin: 1px 8px; padding: 6px 12px;
   border-radius: 6px; color: var(--text); text-decoration: none; background: none; font: inherit; font-size: 14px; font-weight: 400; text-align: left; }
-.menu-home { font-size: 15px; padding-block: 8px; }
+.menu-home { font-size: 15px; font-weight: 600; padding-block: 8px; cursor: pointer; }
+.app-menu button.menu-home { display: flex; justify-content: flex-start; min-height: 0; font-size: 15px; font-weight: 650; color: var(--text); }
+.app-menu button.menu-home:hover:not(:disabled) { background: var(--hover); transform: none; }
+.app-menu button.menu-home.active { background: var(--accent-soft); color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .menu-group-head { font-weight: 700; padding-block: 8px; }
 .menu-group.depth-1 > .menu-group-head { font-weight: 500; padding-left: 28px; padding-block: 6px; }
 .menu-link.depth-1 { padding-left: 28px; }
@@ -143,10 +146,45 @@ button.icon-button:hover:not(:disabled) { transform: none; }
 .menu-group-head svg { flex: none; opacity: 0.8; }
 .menu-link:hover, button.menu-group-head:hover:not(:disabled) { background: var(--hover); color: var(--text); transform: none; }
 .menu-link.active { background: var(--accent-soft); color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); font-weight: 650; }
-.content { padding: 16px; overflow: auto; background: var(--bg); }
+.content { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--bg); }
+/* Each open screen scrolls on its own, so it is where it was left when its tab comes back. */
+.tab-panel { flex: 1; min-height: 0; overflow: auto; padding: 16px; animation: content-in 0.22s ease-out; }
+.tab-panel[hidden] { display: none; }
+
+/* The open screens (components/pageTabs.ts): one tab each, closed one by one or all at once. */
+.page-tabs { display: flex; align-items: center; gap: 8px; padding: 6px 12px 0 8px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.page-tabs-list { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.page-tab { display: flex; align-items: center; flex: none; max-width: 240px; border: 1px solid var(--border); border-bottom: none; border-radius: 6px 6px 0 0;
+  background: var(--bg); }
+.page-tab.active { background: var(--title-bar); border-color: var(--title-bar); }
+.page-tab-link { padding: 7px 4px 7px 12px; color: var(--text); text-decoration: none; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.page-tab.active .page-tab-link { color: var(--on-accent); }
+.page-tab-close { display: grid; place-items: center; width: 24px; height: 24px; min-height: 0; margin-right: 4px; padding: 0; border-radius: 4px; background: none;
+  color: inherit; opacity: 0.7; }
+.page-tab.active .page-tab-close { color: var(--on-accent); }
+button.page-tab-close:hover:not(:disabled) { opacity: 1; background: rgb(127 127 127 / 20%); transform: none; }
+.page-tabs-close-all { flex: none; margin-bottom: 4px; white-space: nowrap; }
+
+/* The Home page: the application's name and the way into the menu, on their own. */
+.home-page { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px 16px; text-align: center; }
+.home-badge { display: grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; color: #fff;
+  background: radial-gradient(circle at 35% 30%, var(--appbar-to) 0%, var(--appbar-from) 70%); box-shadow: 0 6px 20px rgb(0 0 0 / 25%), inset 0 0 0 4px rgb(255 255 255 / 25%); }
+.home-banner { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 18px 32px; border-radius: 8px; color: var(--on-accent);
+  background-image: linear-gradient(90deg, var(--appbar-from) 0%, var(--appbar-to) 100%); }
+.home-banner-title { font-size: 34px; font-weight: 700; letter-spacing: 0.5px; }
+.home-banner-subtitle { font-size: 18px; opacity: 0.85; }
+button.home-enter { padding: 12px 36px; font-size: 20px; font-weight: 700; color: var(--text); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 6px; }
+button.home-enter:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); }
+
+/* Top bar: Home, and the text size of a panel when it is not 100% (Ctrl + / Ctrl - over the menu or the page; components/shellHooks.ts). */
+.appbar-home { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px; color: var(--on-accent); text-decoration: none; font-weight: 600; }
+.appbar-home:hover, .appbar-home.active { background: rgb(255 255 255 / 14%); }
+button.zoom-pill { min-height: 0; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--on-accent); background: rgb(255 255 255 / 18%); }
+@media (max-width: 600px) { .appbar-home span { display: none; } }
 
 /* Page titles: the dark title bar of the legacy forms, as Genesis FIS shows it. */
-.content > :first-child > h2:first-child, .content .screen-head > h2 { margin: 0 0 12px; padding: 9px 16px; border-radius: 6px; background: var(--title-bar); color: var(--on-accent);
+.tab-panel > :first-child > h2:first-child, .content .screen-head > h2 { margin: 0 0 12px; padding: 9px 16px; border-radius: 6px; background: var(--title-bar); color: var(--on-accent);
   text-align: center; font-size: 17px; font-weight: 650; letter-spacing: 0.2px; }
 .content .screen-head > h2 { margin-bottom: 4px; }
 .content .screen-head > p { text-align: center; }
@@ -387,7 +425,7 @@ button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
 
 /* route change: content rises in */
 @keyframes content-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.content > * { animation: content-in 0.22s ease-out; }
+
 
 /* tab switch: body fades in */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -484,7 +522,7 @@ input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='d
 .actions { align-items: center; align-self: end; }
 /* Every ordinary button is as tall as the boxes beside it, wherever it sits (search rows, inline Go / Load buttons, dialogs). Links, icon buttons, tabs, menus and the
    buttons inside table cells keep their own size. */
-button:not(.link):not(.icon-button):not(.menu-group-head):not(.th-sort):not([role='tab']):not([role='menuitemradio']):not([role='menuitem']):not(.toast button):not(.grid button):not(.tabs button) {
+button:not(.link):not(.icon-button):not(.menu-group-head):not(.menu-home):not(.page-tab-close):not(.zoom-pill):not(.th-sort):not([role='tab']):not([role='menuitemradio']):not([role='menuitem']):not(.toast button):not(.grid button):not(.tabs button) {
   min-height: var(--control-h); padding-block: 0; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
 }
 .actions > button, .search > button, .search-inline > button, .modal-actions > button, form.actions > button { height: var(--control-h); min-width: var(--button-min-w); }

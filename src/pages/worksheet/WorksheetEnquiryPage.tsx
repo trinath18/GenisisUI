@@ -20,6 +20,7 @@ import { AdjustmentEditor } from './AdjustmentEditor'
 import { InvoicesTab, LgTab, NotCoveredTab, PaymentPanel, RemarksTab, TopupTab, WorksheetTab } from './EnquiryTabs'
 import { claimTypeOptions, disabilityText, exGratiaOptions, showsBordxInd, versionOptions, worksheetExport } from './enquiryRules'
 import type { EnquiryResult } from './enquiryRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const TABS = ['Invoices & Diagnosis', 'Worksheet', 'Reimbursement Not Cover', 'Topup', 'Remarks', 'LG Listing'] as const
 
@@ -36,6 +37,7 @@ async function load({ cas, version, claimType }: Request) {
 /** Worksheet Enquiry; with <c>adjust</c> it is Worksheet Adjustment: the payment details and remarks can be changed and saved. */
 export function WorksheetEnquiryPage({ adjust = false }: { adjust?: boolean }) {
   const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const { hasAccess } = useAuth()
   const [params] = useSearchParams()
   const first = params.get('cas')?.trim() ?? ''
@@ -164,7 +166,7 @@ export function WorksheetEnquiryPage({ adjust = false }: { adjust?: boolean }) {
           <span className="spacer" />
           <Stat label="Versions" value={result?.versions.length ?? 0} />
           <Stat label="Invoices" value={result?.invoices.length ?? 0} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

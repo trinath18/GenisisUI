@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { ComboField, SelectField, TextField } from '../../components/Field'
@@ -28,6 +27,7 @@ import {
   trackingSchema,
 } from './paymentTrackingRules'
 import type { DetailRow, SummaryRow, TrackingResult, TrackingValues } from './paymentTrackingRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/payment/tracking'
 
@@ -36,7 +36,7 @@ function gridColumns<T extends object>(columns: { label: string; value: (r: T) =
 }
 
 export function PaymentTrackingPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<TrackingResult | null>(null)
@@ -131,7 +131,7 @@ export function PaymentTrackingPage() {
         <span className="spacer" />
         <Stat label="Records" value={result?.count ?? 0} />
         <Stat label="Total Amt" value={formatMoney(result?.totalAmount ?? 0)} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

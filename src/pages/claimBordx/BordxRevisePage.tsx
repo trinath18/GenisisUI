@@ -18,6 +18,7 @@ import { api, errorMessage } from '../../api/client'
 import { useTickList } from '../worksheet/useTickList'
 import { reviseConfirmText, reviseDay, reviseKey, reviseLookupProblem, reviseRemoveProblem, reviseRequest } from './bordxReviseRules'
 import type { ReviseResult, ReviseRow } from './bordxReviseRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const columns: GridColumn<ReviseRow>[] = [
   { key: 'claimNo', label: 'Claim No' },
@@ -43,6 +44,7 @@ const exportColumns: CsvColumn<ReviseRow>[] = columns.map((c) => ({
 
 export function BordxRevisePage() {
   const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const list = useTickList<ReviseRow>(reviseKey)
   const input = useRef<HTMLInputElement>(null)
   const [bordxNo, setBordxNo] = useState('')
@@ -151,7 +153,7 @@ export function BordxRevisePage() {
           <Stat label="Items" value={shown?.items ?? 0} />
           <Stat label="Selected" value={list.checked.size} />
           <Stat label="Approved Amount" value={formatMoney(shown?.totalApproved ?? 0)} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

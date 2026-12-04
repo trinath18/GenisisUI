@@ -32,6 +32,7 @@ import {
   wsStatusOptions,
 } from './paymentEnquiryHospitalRules'
 import type { Lookups, PaymentRow, SearchResult, SearchValues } from './paymentEnquiryHospitalRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/payment/enquiry-hospital'
 
@@ -47,6 +48,7 @@ const columns: GridColumn<Line>[] = paymentColumns.map((c, i) => ({
 
 export function PaymentEnquiryHospitalPage() {
   const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useQuery({
     queryKey: ['payment-enquiry-hospital', 'lookups'],
     queryFn: async () => (await api.get<Lookups>(`${base}/lookups`)).data,
@@ -149,7 +151,7 @@ export function PaymentEnquiryHospitalPage() {
           <span className="spacer" />
           <Stat label="Records" value={rows.length} />
           <Stat label="Pay Hosp Amt" value={formatMoney(totalPayable(rows))} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

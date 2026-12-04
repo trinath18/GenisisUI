@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
@@ -18,6 +17,7 @@ import { ask, notify } from '../../lib/notifyStore'
 import { api, errorMessage } from '../../api/client'
 import { optionalText, requiredText } from '../../lib/validation'
 import { num, S } from './caseShared'
+import { useCloseScreen } from '../../components/screenTab'
 
 interface ProcedureRow {
   index: number
@@ -143,7 +143,7 @@ const lookupColumns: GridColumn<LookupRow>[] = [
 ]
 
 export function MmaCptPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [tab, setTab] = useState(0)
   const [mode, setMode] = useState<Mode>('browse')
   const [procedures, setProcedures] = useState<ProcedureRow[]>([])
@@ -360,7 +360,7 @@ export function MmaCptPage() {
         </Button>
         <span className="spacer" />
         <Stat label="Total Records" value={total} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

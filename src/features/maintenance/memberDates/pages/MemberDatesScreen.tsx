@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { DateField } from '../../../../components/Field'
@@ -12,9 +11,10 @@ import { ask, notify } from '../../../../lib/notifyStore'
 import { api, errorMessage } from '../../../../api/client'
 import { memberDatesDefaults, memberDatesFromRow, memberDatesProblem, memberDatesRequest, memberDatesSchema } from '../memberDatesRules'
 import type { MemberDatesRow, MemberDatesValues } from '../memberDatesRules'
+import { useCloseScreen } from '../../../../components/screenTab'
 
 export function MemberDatesScreen() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [busy, setBusy] = useState(false)
   const { control, handleSubmit, reset, setError, setFocus, getValues } = useForm<MemberDatesValues>({
     resolver: yupResolver(memberDatesSchema),
@@ -80,7 +80,7 @@ export function MemberDatesScreen() {
             Update
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

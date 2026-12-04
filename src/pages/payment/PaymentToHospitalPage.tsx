@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { ComboField, DateField, SelectField, TextField } from '../../components/Field'
@@ -36,6 +35,7 @@ import {
   voucherColumns,
 } from './paymentToHospitalRules'
 import type { HospitalClaim, PvValues, SearchResult, SearchValues, Voucher } from './paymentToHospitalRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/payment/to-hospital'
 const grid = <T extends object>(cols: (CsvColumn<T> & { right?: boolean })[]): GridColumn<T>[] =>
@@ -44,7 +44,7 @@ const claimGrid = grid(claimColumns)
 const voucherGrid = grid(voucherColumns)
 
 export function PaymentToHospitalPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [busy, setBusy] = useState(false)
   const [vouchers, setVouchers] = useState<Voucher[]>([])
@@ -153,7 +153,7 @@ export function PaymentToHospitalPage() {
             Print to File
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

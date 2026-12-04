@@ -2,7 +2,6 @@
 // payment (C cancel / E expired cheque: a row with the negative amount under the same PV no.) and re-issue it (an R row under a new PV no.).
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
@@ -19,6 +18,7 @@ import { ask, notify } from '../../../../lib/notifyStore'
 import { dmyDate, optionalText } from '../../../../lib/validation'
 import { reissueProblem, statusLabel, stopProblem } from '../voucherRules'
 import type { VoucherRow } from '../voucherRules'
+import { useCloseScreen } from '../../../../components/screenTab'
 
 const BASE_URL = '/api/finance/suspend-active'
 
@@ -111,7 +111,7 @@ const columns: GridColumn<VoucherRow>[] = [
 
 /** Finance &gt; Suspend / Active. */
 export function SuspendActivePage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [rows, setRows] = useState<VoucherRow[]>([])
   const [selected, setSelected] = useState<VoucherRow | null>(null)
   const [busy, setBusy] = useState(false)
@@ -220,7 +220,7 @@ export function SuspendActivePage() {
           </Button>
           <span className="spacer" />
           <Stat label="Records" value={rows.length} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Exit
           </Button>
         </ActionBar>

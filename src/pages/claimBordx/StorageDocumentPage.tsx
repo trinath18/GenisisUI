@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -37,6 +36,7 @@ import {
   storeStatusOptions,
 } from './storageDocumentRules'
 import type { DocumentLookups, DocumentRow, DocumentSearchValues, DocumentStoreValues } from './storageDocumentRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/storage-documents'
 type Mode = 'view' | 'add' | 'edit'
@@ -63,7 +63,7 @@ const columns: GridColumn<DocumentRow>[] = [
 ]
 
 export function StorageDocumentPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useQuery({
     queryKey: ['storage-documents', 'lookups'],
     queryFn: async () => (await api.get<DocumentLookups>(`${base}/lookups`)).data,
@@ -221,7 +221,7 @@ export function StorageDocumentPage() {
           <span className="spacer" />
           <Stat label="Records" value={list.rows.length} />
           <Stat label="No. of Rec. checked" value={list.ticked.length} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

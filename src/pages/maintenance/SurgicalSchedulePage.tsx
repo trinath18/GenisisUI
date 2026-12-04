@@ -4,7 +4,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { FieldError } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
 import { SelectField, TextField } from '../../components/Field'
 import { DataGrid } from '../../components/DataGrid'
 import type { GridColumn } from '../../components/DataGrid'
@@ -15,13 +14,14 @@ import { ask, notify } from '../../lib/notifyStore'
 import { api, errorMessage } from '../../api/client'
 import { emptyValues, listColumns, rowProblem, rowRequest, searchProblem, valuesOf } from './surgicalScheduleRules'
 import type { SurgicalKey, SurgicalPayor, SurgicalRow, SurgicalScheduleResult, SurgicalValues } from './surgicalScheduleRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const path = '/api/maintenance/surgical-schedule'
 const fieldError = (message?: string): FieldError | undefined => (message ? { type: 'manual', message } : undefined)
 const columns: GridColumn<SurgicalRow>[] = listColumns.map((c, i) => ({ key: `c${i}`, label: c.label, value: c.value, align: i === 2 ? 'right' : undefined }))
 
 export function SurgicalSchedulePage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [payors, setPayors] = useState<SurgicalPayor[]>([])
   const [key, setKey] = useState<SurgicalKey>({ payor: '', plan: '' })
   const [shown, setShown] = useState<SurgicalScheduleResult | null>(null)
@@ -137,7 +137,7 @@ export function SurgicalSchedulePage() {
           </Button>
           <span className="spacer" />
           <Stat label="Rows" value={shown?.rows.length ?? 0} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

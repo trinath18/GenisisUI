@@ -37,6 +37,7 @@ import {
   yearOptions,
 } from './paymentEnquiryMemberRules'
 import type { Lookups, PaymentRow, ReceiptRow, SearchResult, SearchValues } from './paymentEnquiryMemberRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/payment/enquiry-member'
 
@@ -54,6 +55,7 @@ const reissueGrid = gridColumns<PaymentRow>(reissueColumns)
 
 export function PaymentEnquiryMemberPage() {
   const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useQuery({
     queryKey: ['payment-enquiry-member', 'lookups'],
     queryFn: async () => (await api.get<Lookups>(`${base}/lookups`)).data,
@@ -180,7 +182,7 @@ export function PaymentEnquiryMemberPage() {
           <Stat label="Records" value={payments.length} />
           <Stat label="Pay2MBM Amt" value={formatMoney(totalPayable)} />
           <Stat label="Amt Paid" value={formatMoney(totalPaid)} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

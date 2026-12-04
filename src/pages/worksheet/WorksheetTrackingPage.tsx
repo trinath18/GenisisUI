@@ -34,6 +34,7 @@ import {
   worksheetKey,
 } from './worksheetRules'
 import type { SearchResult, TrackingValues } from './worksheetRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 interface TrackingRow {
   payor: string | null
@@ -119,6 +120,7 @@ async function load(v: TrackingValues) {
 
 export function WorksheetTrackingPage() {
   const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const list = useTickList<TrackingRow>(worksheetKey, trackingTickProblem)
   const [busy, setBusy] = useState(false)
   const [lastRange, setLastRange] = useState<TrackingValues | null>(null)
@@ -316,7 +318,7 @@ export function WorksheetTrackingPage() {
             <Stat label="Records" value={list.rows.length} />
             <Stat label="Selected" value={list.checked.size} />
             <Stat label="Total Amt" value={formatMoney(totalApproved)} />
-            <Button variant="link" onClick={() => navigate('/')}>
+            <Button variant="link" onClick={closeScreen}>
               Close
             </Button>
           </ActionBar>

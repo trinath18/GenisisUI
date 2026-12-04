@@ -3,7 +3,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useQuery } from '@tanstack/react-query'
@@ -43,6 +42,7 @@ import {
   withoutCaseCriteria,
 } from './dcuReportRules'
 import type { Lookups, Mode, ReportResult, Values } from './dcuReportRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/authorize/dcu-report'
 const modeOptions = [
@@ -56,7 +56,7 @@ interface Line {
 }
 
 export function DcuReportPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useQuery({
     queryKey: ['dcu-report', 'lookups'],
     queryFn: async () => (await api.get<Lookups>(`${base}/lookups`)).data,
@@ -261,7 +261,7 @@ export function DcuReportPage() {
           </Button>
           <span className="spacer" />
           <Stat label="Record(s)" value={rows.length} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

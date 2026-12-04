@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { AxiosError } from 'axios'
 import { api, errorMessage } from '../../api/client'
 import { ask, notify, say } from '../../lib/notifyStore'
@@ -9,13 +8,14 @@ import { CaseEditorDialogs, GeneralInfoSection, CaseDetailsSection, CaseOthersSe
 import { claimabilities, statuses, yesNo, enterRuns, enterToTab, parseDmy, days, DEFAULTS } from './caseShared'
 import type { MemberView } from './caseShared'
 import type { LetterResult } from './CaseLetters'
+import { useCloseScreen } from '../../components/screenTab'
 
 // Behaviour follows the desktop frmCaseAdmission (Case > Registration): same fields, same checks, same messages.
 
 const tabs = ['General Info', 'Case Details', 'Case Others', 'Take Over/Others', 'Benefit', "MBM'Ship History", 'Warranty', 'Non-Disclosure', 'Case Mgmt Notes', 'Policy Terms', 'Surgical Schedule', 'Policy Wording'] as const
 
 export function CaseRegistrationPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const ed = useCaseEditor()
   const {
     setF, v, set, member, setMember, tab, setTab, chkDOA, chkDOD, panelBlocked, isRepudiated, daysLeft, notificationEnabled,
@@ -222,7 +222,7 @@ export function CaseRegistrationPage() {
         <button type="button" className="link" onClick={clear}>
           Clear
         </button>
-        <button type="button" className="link" onClick={() => navigate('/')}>
+        <button type="button" className="link" onClick={closeScreen}>
           Exit
         </button>
       </div>

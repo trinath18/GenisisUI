@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { SelectField } from '../../components/Field'
@@ -30,6 +29,7 @@ import {
   summaryRows,
 } from './printBordxRules'
 import type { PrintDocument, PrintRow, PrintSearchResult, PrintValues } from './printBordxRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/print-bordx'
 const columns: GridColumn<PrintRow>[] = printColumns.map((c, i) => ({
@@ -40,7 +40,7 @@ const columns: GridColumn<PrintRow>[] = printColumns.map((c, i) => ({
 }))
 
 export function PrintBordxPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<PrintSearchResult | null>(null)
   const form = useForm<PrintValues>({ resolver: yupResolver(printSchema), defaultValues: printDefaults, mode: 'onTouched' })
@@ -141,7 +141,7 @@ export function PrintBordxPage() {
         <span className="spacer" />
         <Stat label="Records" value={result?.rows.length ?? 0} />
         <Stat label="Total Amt" value={formatMoney(result?.totalAmount ?? 0)} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

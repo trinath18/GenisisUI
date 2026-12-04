@@ -4,7 +4,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { ComboField, SelectField } from '../../components/Field'
@@ -20,6 +19,7 @@ import { DateRange } from '../worksheet/RangeFields'
 import { useWorksheetLookups } from '../worksheet/useWorksheetLookups'
 import { dateByOptions, dateLabel, printedOptions, refundColumns, refundDefaults, refundParams, refundProblem, refundSchema } from './refundListingRules'
 import type { RefundResult, RefundRow, RefundValues } from './refundListingRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const money = /Charged|Utilised|Refund/
 const numeric = /Days|Month/
@@ -31,7 +31,7 @@ const columns: GridColumn<RefundRow>[] = refundColumns.map((c, i) => ({
 }))
 
 export function RefundListingPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<RefundResult | null>(null)
@@ -114,7 +114,7 @@ export function RefundListingPage() {
         <Stat label="Total Principal" value={result?.principals ?? 0} />
         <Stat label="Total Supp" value={result?.supplementary ?? 0} />
         <Stat label="Total MCO Refund" value={formatMoney(result?.totalRefund ?? 0)} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

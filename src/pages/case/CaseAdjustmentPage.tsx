@@ -3,7 +3,6 @@
 // repudiation / GL actions and browse the LG, Worksheet, Forms and Policy Wording tabs.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
 import { api, errorMessage } from '../../api/client'
@@ -21,6 +20,7 @@ import {
 } from './caseShared'
 import type { MemberView, Form } from './caseShared'
 import type { LetterResult } from './CaseLetters'
+import { useCloseScreen } from '../../components/screenTab'
 
 const tabs = ['General Info', 'Case Details', 'Case Others', 'Take Over/Others', 'Benefit', 'Audit Review', 'Case Mgmt Notes', 'LG', 'Worksheet', 'Policy Terms', 'Surgical Schedule', 'Forms', 'Policy Wording'] as const
 
@@ -46,7 +46,7 @@ interface CaseFile {
 }
 
 export function CaseAdjustmentPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const ed = useCaseEditor()
   const {
     setF, v, set, member, setMember, setPatient, tab, setTab, isRepudiated, notificationEnabled,
@@ -462,7 +462,7 @@ export function CaseAdjustmentPage() {
         <button type="button" className="link" onClick={clear}>
           Clear
         </button>
-        <button type="button" className="link" onClick={() => navigate('/')}>
+        <button type="button" className="link" onClick={closeScreen}>
           Exit
         </button>
       </div>

@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { SelectField, TextField } from '../../components/Field'
 import { ActionBar, PageShell } from '../../components/Screen'
 import { Button } from '../../components/Button'
@@ -12,6 +11,7 @@ import { ask, notify } from '../../lib/notifyStore'
 import { api, errorMessage } from '../../api/client'
 import { returnCaseDay, returnCaseRequest, returnCaseSearchProblem, returnCaseStatusOptions, returnCaseUpdateProblem } from './bordxReturnCaseRules'
 import type { ReturnCaseRow } from './bordxReturnCaseRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const money = (v: number | null) => (v == null ? '' : formatMoney(v))
 
@@ -25,7 +25,7 @@ function Box({ label, value }: { label: string; value: string }) {
 }
 
 export function BordxReturnCasePage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [caseNo, setCaseNo] = useState('')
   const [version, setVersion] = useState('1')
   const [versions, setVersions] = useState<string[]>(['1'])
@@ -149,7 +149,7 @@ export function BordxReturnCasePage() {
             Clear
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

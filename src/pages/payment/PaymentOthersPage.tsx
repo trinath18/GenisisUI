@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { DateField, SelectField, TextField } from '../../components/Field'
@@ -28,12 +27,13 @@ import {
   voucherSchema,
 } from './paymentOthersRules'
 import type { OthersRow, SearchResult, SearchValues, VoucherValues } from './paymentOthersRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/payment/others'
 const columns: GridColumn<OthersRow>[] = othersColumns.map((c, i) => ({ key: `c${i}`, label: c.label, value: c.value, align: c.right ? 'right' : undefined }))
 
 export function PaymentOthersPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<SearchResult | null>(null)
   const voucher = useForm<VoucherValues>({ resolver: yupResolver(voucherSchema), defaultValues: voucherDefaults(), mode: 'onTouched' })
@@ -122,7 +122,7 @@ export function PaymentOthersPage() {
           <span className="spacer" />
           <Stat label="Records" value={result?.count ?? 0} />
           <Stat label="Total Amt" value={formatMoney(result?.totalAmount ?? 0)} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

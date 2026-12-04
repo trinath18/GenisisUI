@@ -4,7 +4,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -48,6 +47,7 @@ import {
   storeSchema,
 } from './storageEntryRules'
 import type { CartonFormValues, EntryFileRow, EntrySearchValues, StoreValues } from './storageEntryRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/storage'
 const entry = '/api/claim-bordx/storage-entry'
@@ -98,7 +98,7 @@ const fileGrid: GridColumn<EntryFileRow>[] = [
 ]
 
 export function StorageEntryPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const queryClient = useQueryClient()
   const lookups = useQuery({
     queryKey: ['storage', 'lookups'],
@@ -473,7 +473,7 @@ export function StorageEntryPage() {
         <span className="spacer" />
         <Stat label="Records" value={tab === 0 ? cartons.rows.length : files.rows.length} />
         <Stat label="No. of Rec. checked" value={tab === 0 ? cartons.ticked.length : files.ticked.length} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

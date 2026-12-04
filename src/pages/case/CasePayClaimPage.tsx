@@ -2,7 +2,6 @@
 // "Pay & Claim" reasons that go on the payor letter.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
@@ -16,6 +15,7 @@ import { api, errorMessage } from '../../api/client'
 import { ask, notify } from '../../lib/notifyStore'
 import { requiredDmyDate, requiredText } from '../../lib/validation'
 import { enterRuns, isoDmy, isoToDmy, S } from './caseShared'
+import { useCloseScreen } from '../../components/screenTab'
 
 interface MemberDto {
   memberNo: string
@@ -208,7 +208,7 @@ const recordValues = (caseNo: string, r: PayClaimDto): Values => ({
 })
 
 export function CasePayClaimPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<Mode>('view')
@@ -397,7 +397,7 @@ export function CasePayClaimPage() {
             Save
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

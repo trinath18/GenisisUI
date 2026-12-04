@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { ComboField, DateField, SelectField, TextField } from '../../components/Field'
@@ -38,6 +37,7 @@ import {
   voucherColumns,
 } from './paymentToMemberRules'
 import type { MemberClaim, MemberVoucher, Payee, PvValues, SearchResult, SearchValues, Source } from './paymentToMemberRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/payment/to-member'
 const grid = <T extends object>(cols: (CsvColumn<T> & { right?: boolean })[]): GridColumn<T>[] =>
@@ -45,7 +45,7 @@ const grid = <T extends object>(cols: (CsvColumn<T> & { right?: boolean })[]): G
 const voucherGrid = grid(voucherColumns)
 
 export function PaymentToMemberPage({ source }: { source: Source }) {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const screen = screens[source]
   const [busy, setBusy] = useState(false)
@@ -185,7 +185,7 @@ export function PaymentToMemberPage({ source }: { source: Source }) {
             Print to File
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

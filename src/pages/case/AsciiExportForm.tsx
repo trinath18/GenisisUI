@@ -3,7 +3,6 @@
 // options below, so they are one component.
 
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
@@ -17,6 +16,7 @@ import { ask, notify } from '../../lib/notifyStore'
 import { requiredText } from '../../lib/validation'
 import { isoDmy } from './caseShared'
 import { useScreenLookups } from './useScreenLookups'
+import { useCloseScreen } from '../../components/screenTab'
 
 export interface AsciiVariant {
   key: string
@@ -97,7 +97,7 @@ function buildSchema(config: AsciiExportConfig): yup.ObjectSchema<Values> {
 }
 
 export function AsciiExportForm({ config }: { config: AsciiExportConfig }) {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const { payors } = useScreenLookups({ payors: true })
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<AsciiResult | null>(null)
@@ -218,7 +218,7 @@ export function AsciiExportForm({ config }: { config: AsciiExportConfig }) {
           <span className="spacer" />
           {result && <Stat label="Batch No" value={result.batchNo} />}
           <Stat label={config.totalLabel ?? 'Records'} value={result?.records ?? 0} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -34,6 +33,7 @@ import {
   scopeOf,
 } from './bordxControlRules'
 import type { ControlPayor, ControlResult, ControlRow, ControlValues } from './bordxControlRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/control'
 
@@ -69,7 +69,7 @@ function gridColumns(kind: 'S' | 'N', withPayor: boolean): GridColumn<ControlRow
 }
 
 export function BordxControlPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const payors = useQuery({
     queryKey: ['bordx-control', 'payors'],
     queryFn: async () => (await api.get<ControlPayor[]>(`${base}/payors`)).data,
@@ -164,7 +164,7 @@ export function BordxControlPage() {
         <span className="spacer" />
         <Stat label="Records" value={result?.rows.length ?? 0} />
         <Stat label="Total Amt" value={formatMoney(result?.totalAmount ?? 0)} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

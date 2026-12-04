@@ -2,7 +2,6 @@
 // audit review and mark them as sent today by the logged-in user.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { CheckField, SelectField, TextField } from '../../components/Field'
@@ -20,6 +19,7 @@ import { DateRange } from './RangeFields'
 import { useTickList } from './useTickList'
 import { arDefaults, arParams, arSchema, isAlreadyListed, tokenStatusOptions } from './worksheetRules'
 import type { ArValues, SearchResult } from './worksheetRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 interface ArRow {
   caseNo: string
@@ -47,7 +47,7 @@ async function load(v: ArValues) {
 }
 
 export function WorksheetSendToArPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const list = useTickList<ArRow>(rowKey)
   const [busy, setBusy] = useState(false)
   const {
@@ -145,7 +145,7 @@ export function WorksheetSendToArPage() {
           <span className="spacer" />
           <Stat label="Records" value={list.rows.length} />
           <Stat label="Selected" value={list.checked.size} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

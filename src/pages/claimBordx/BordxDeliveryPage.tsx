@@ -2,7 +2,6 @@
 // tick the ones that were handed over and record the date. One page serves the screens; they differ in their criteria and list columns (bordxDeliveryRules.ts).
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { CheckField, ComboField, DateField, SelectField, TextField } from '../../components/Field'
@@ -37,6 +36,7 @@ import {
   sentText,
 } from './bordxDeliveryRules'
 import type { DeliveryKind, DeliveryRow, DeliveryValues } from './bordxDeliveryRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const money = (r: DeliveryRow) => (r.amount == null ? '' : formatMoney(r.amount))
 
@@ -86,7 +86,7 @@ async function load(kind: DeliveryKind, v: DeliveryValues) {
 /** The Send to Payor or Send to A/C screen. */
 export function BordxDeliveryPage({ kind }: { kind: DeliveryKind }) {
   const screen = deliveryScreens[kind]
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const list = useTickList<DeliveryRow>(deliveryKey, deliveryTickProblem)
   const [busy, setBusy] = useState(false)
   const {
@@ -236,7 +236,7 @@ export function BordxDeliveryPage({ kind }: { kind: DeliveryKind }) {
             <Stat label="Records" value={list.rows.length} />
             <Stat label="Selected" value={list.checked.size} />
             <Stat label="Total Amt" value={formatMoney(total)} />
-            <Button variant="link" onClick={() => navigate('/')}>
+            <Button variant="link" onClick={closeScreen}>
               Close
             </Button>
           </ActionBar>

@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { DateField, SelectField, TextField } from '../../components/Field'
@@ -32,6 +31,7 @@ import {
   sourceOptions,
 } from './paymentPvUpdateRules'
 import type { EditValues, PvDetail, PvListResult, PvListRow, PvRow, SearchValues } from './paymentPvUpdateRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/payment/pv-update'
 
@@ -42,7 +42,7 @@ const pvColumns = grid<PvListRow>(listColumns)
 const detailColumns = grid<PvRow>(rowColumns)
 
 export function PaymentPvUpdatePage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<PvListResult | null>(null)
   const [detail, setDetail] = useState<PvDetail | null>(null)
@@ -116,7 +116,7 @@ export function PaymentPvUpdatePage() {
           </Button>
           <span className="spacer" />
           <Stat label="PVs" value={result?.rows.length ?? 0} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

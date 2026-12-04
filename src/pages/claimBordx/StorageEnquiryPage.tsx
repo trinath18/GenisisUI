@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -39,6 +38,7 @@ import {
 } from './storageEnquiryRules'
 import type { CartonFile, CartonRow, CartonValues, FileRow, FileValues, StorageLookups } from './storageEnquiryRules'
 import { isoToDmy } from '../case/caseShared'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/storage'
 const MAX_NOTICE = 'Only the first 5,000 rows are shown. Narrow the search to see the rest.'
@@ -86,7 +86,7 @@ const fileGrid: GridColumn<FileRow>[] = [
 ]
 
 export function StorageEnquiryPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const stored = useQuery({
     queryKey: ['storage', 'lookups'],
@@ -257,7 +257,7 @@ export function StorageEnquiryPage() {
         </Button>
         <span className="spacer" />
         <Stat label="Records" value={tab === 0 ? cartons.length : files.length} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

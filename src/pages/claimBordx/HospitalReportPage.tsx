@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { TextField } from '../../components/Field'
@@ -19,6 +18,7 @@ import { DateRange, TextRange } from '../worksheet/RangeFields'
 import { hospitalColumns, hospitalDefaults, hospitalParams, hospitalSchema, printProblem, rangeProblem, reportRows } from './hospitalReportRules'
 import type { HospitalSearchResult, HospitalValues, ReportDocument } from './hospitalReportRules'
 import type { PrintRow } from './printBordxRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/hospital-report'
 const columns: GridColumn<PrintRow>[] = hospitalColumns.map((c, i) => ({
@@ -29,7 +29,7 @@ const columns: GridColumn<PrintRow>[] = hospitalColumns.map((c, i) => ({
 }))
 
 export function HospitalReportPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<HospitalSearchResult | null>(null)
   const [selected, setSelected] = useState<PrintRow | null>(null)
@@ -129,7 +129,7 @@ export function HospitalReportPage() {
         {selected && <Stat label="Bordx No" value={selected.bordxNo ?? ''} />}
         <Stat label="Records" value={result?.rows.length ?? 0} />
         <Stat label="Total Amt" value={formatMoney(result?.totalAmount ?? 0)} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

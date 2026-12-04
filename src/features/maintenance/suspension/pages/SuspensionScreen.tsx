@@ -2,7 +2,6 @@
 // Search lists the records; clicking a row loads it (read only) and enables Edit and Delete; Add starts a new one.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { ComboField, SelectField, TextField } from '../../../../components/Field'
 import { DataGrid } from '../../../../components/DataGrid'
 import type { GridColumn } from '../../../../components/DataGrid'
@@ -28,6 +27,7 @@ import {
   selectionOptions,
 } from '../suspensionRules'
 import type { CategoryRow, CategoryValues, DetailRow, DetailValues } from '../suspensionRules'
+import { useCloseScreen } from '../../../../components/screenTab'
 
 type Mode = 'view' | 'add' | 'edit'
 const base = '/api/maintenance/suspension'
@@ -45,7 +45,7 @@ const detailColumns: GridColumn<DetailRow>[] = [
 const detailKey = (r: DetailRow) => `${r.selection}|${r.keyCode}`
 
 export function SuspensionScreen() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [tab, setTab] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -280,7 +280,7 @@ export function SuspensionScreen() {
         </Button>
         <span className="spacer" />
         <Stat label="Total Records" value={total} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

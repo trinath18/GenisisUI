@@ -2,7 +2,6 @@
 // details (read-only) and record the audit-review query, answer, invoice and hospital-visit details.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
@@ -20,6 +19,7 @@ import type { Row } from '../../lib/format'
 import { amount, dmyDate, hhmmTime, optionalText, requiredText } from '../../lib/validation'
 import { dispDate, enterRuns, isoDmy, isoToDmy, num, S } from './caseShared'
 import type { MemberView } from './caseShared'
+import { useCloseScreen } from '../../components/screenTab'
 
 interface AuditDto {
   invoiceNo: string | null
@@ -391,7 +391,7 @@ const auditValues = (caseNo: string, a: AuditDto | null): Values => ({
 })
 
 export function CaseAuditReviewPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
   const [tab, setTab] = useState(0)
@@ -594,7 +594,7 @@ export function CaseAuditReviewPage() {
             Clear
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

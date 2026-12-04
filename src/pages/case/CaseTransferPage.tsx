@@ -2,7 +2,6 @@
 // load a case, review its current member, key in the member/cover to transfer it to.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
@@ -13,6 +12,7 @@ import { api, errorMessage } from '../../api/client'
 import { ask, notify } from '../../lib/notifyStore'
 import { requiredText } from '../../lib/validation'
 import { enterRuns, isoToDmy, S } from './caseShared'
+import { useCloseScreen } from '../../components/screenTab'
 
 interface TransferMemberDto {
   memberNo: string
@@ -61,7 +61,7 @@ function MemberDetails({ m }: { m: TransferMemberDto | null }) {
 }
 
 export function CaseTransferPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
   const [current, setCurrent] = useState<TransferView | null>(null)
@@ -187,7 +187,7 @@ export function CaseTransferPage() {
             Cancel
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

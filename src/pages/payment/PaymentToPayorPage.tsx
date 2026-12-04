@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { ComboField, DateField, TextField } from '../../components/Field'
@@ -34,6 +33,7 @@ import {
   voucherColumns,
 } from './paymentToPayorRules'
 import type { PayorClaim, PayorVoucher, PvValues, SearchResult, SearchValues } from './paymentToPayorRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/payment/to-payor'
 const grid = <T extends object>(cols: (CsvColumn<T> & { right?: boolean })[]): GridColumn<T>[] =>
@@ -42,7 +42,7 @@ const claimGrid = grid(claimColumns)
 const voucherGrid = grid(voucherColumns)
 
 export function PaymentToPayorPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [busy, setBusy] = useState(false)
   const [vouchers, setVouchers] = useState<PayorVoucher[]>([])
@@ -147,7 +147,7 @@ export function PaymentToPayorPage() {
             Print to File
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

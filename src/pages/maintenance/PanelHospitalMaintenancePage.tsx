@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { SelectField } from '../../components/Field'
 import { DataGrid } from '../../components/DataGrid'
@@ -14,11 +13,12 @@ import { ask, notify } from '../../lib/notifyStore'
 import { api, errorMessage } from '../../api/client'
 import { allTicked, codeProblem, columnsFor, rowKey, updateRequest } from './panelHospitalMaintenanceRules'
 import type { Hospital, Mode, PanelCode } from './panelHospitalMaintenanceRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/maintenance/panel-hospitals'
 
 export function PanelHospitalMaintenancePage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const codes = useQuery({ queryKey: ['panel-hospital-maintenance', 'codes'], queryFn: async () => (await api.get<PanelCode[]>(`${base}/codes`)).data, staleTime: 10 * 60 * 1000 })
   const [code, setCode] = useState('')
   const [mode, setMode] = useState<Mode>('edit')
@@ -129,7 +129,7 @@ export function PanelHospitalMaintenancePage() {
           </Button>
           <span className="spacer" />
           <Stat label="Record(s)" value={rows.length} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

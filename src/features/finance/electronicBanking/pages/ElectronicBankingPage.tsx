@@ -2,7 +2,6 @@
 // hospitals) and builds the bank payment file of the ticked ones, in the layout configured on the server (CSV by default). Read only.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
@@ -20,6 +19,7 @@ import { ask, notify } from '../../../../lib/notifyStore'
 import { dmyDate, optionalText } from '../../../../lib/validation'
 import { tickable, tickedTotal } from '../bankRules'
 import type { BankPaymentRow } from '../bankRules'
+import { useCloseScreen } from '../../../../components/screenTab'
 
 const BASE_URL = '/api/finance/electronic-banking'
 
@@ -77,7 +77,7 @@ const columns: GridColumn<BankPaymentRow>[] = [
 
 /** Finance &gt; Electronic Banking. */
 export function ElectronicBankingPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [rows, setRows] = useState<BankPaymentRow[]>([])
   const [ready, setReady] = useState(0)
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set())
@@ -158,7 +158,7 @@ export function ElectronicBankingPage() {
           <Stat label="Payments" value={rows.length} />
           <Stat label="Ready" value={ready} />
           <Stat label="Selected Amt" value={formatMoney(tickedTotal(rows, checked))} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Exit
           </Button>
         </ActionBar>

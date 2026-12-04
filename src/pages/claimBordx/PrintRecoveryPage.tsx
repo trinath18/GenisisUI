@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -19,6 +18,7 @@ import { api, errorMessage } from '../../api/client'
 import { DateRange, TextRange } from '../worksheet/RangeFields'
 import { listingRows, recoveryDefaults, recoveryListColumns, recoveryParams, recoveryProblem, recoverySchema, shownRecovery } from './printRecoveryRules'
 import type { RecoveryCompany, RecoveryResult, RecoveryRow, RecoveryValues } from './printRecoveryRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/recovery'
 
@@ -31,7 +31,7 @@ const columns: GridColumn<RecoveryRow>[] = recoveryListColumns.map((c, i) => ({
 }))
 
 export function PrintRecoveryPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const companies = useQuery({
     queryKey: ['recovery', 'companies'],
     queryFn: async () => (await api.get<RecoveryCompany[]>(`${base}/companies`)).data,
@@ -120,7 +120,7 @@ export function PrintRecoveryPage() {
         <span className="spacer" />
         <Stat label="Records" value={result?.rows.length ?? 0} />
         <Stat label="Total Amt" value={formatMoney(result?.totalBordxAmount ?? 0)} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

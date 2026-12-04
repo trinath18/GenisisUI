@@ -1,7 +1,6 @@
 // Case > Panel Hospitals (legacy frmPanelHospital): pick a hospital panel code, list its hospitals, print the list.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
@@ -14,6 +13,7 @@ import { notify } from '../../lib/notifyStore'
 import { api, errorMessage } from '../../api/client'
 import { requiredText } from '../../lib/validation'
 import { useScreenLookups } from './useScreenLookups'
+import { useCloseScreen } from '../../components/screenTab'
 
 interface PanelHospital {
   code: string
@@ -46,7 +46,7 @@ const columns: GridColumn<PanelHospital>[] = [
 const schema: yup.ObjectSchema<Values> = yup.object({ panelCode: requiredText('Please Select Hospital Panel Code!') })
 
 export function PanelHospitalsPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const { panelCodes } = useScreenLookups({ panelCodes: true })
   const [rows, setRows] = useState<PanelHospital[]>([])
   const [busy, setBusy] = useState(false)
@@ -113,7 +113,7 @@ export function PanelHospitalsPage() {
           </Button>
           <span className="spacer" />
           <Stat label="Record(s)" value={rows.length} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

@@ -1,19 +1,32 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { createRoutesFromChildren, matchRoutes, Navigate, NavLink, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/access'
+import { HomePage, MainMenuPage } from '../pages/HomePage'
 import { ThemeSwitcher } from '../theme/ThemeSwitcher'
 import { Icon } from './icons'
 import { ErrorBoundary } from './ErrorBoundary'
 import { NotifyHost } from './notify'
 import { containsRoute, menuSections, visibleMenu } from './menu'
 import type { MenuNode } from './menu'
+import { closeTab, HOME_PATH, MAIN_MENU_PATH, openTab, tabTitle } from './pageTabs'
+import type { PageTab } from './pageTabs'
+import { ScreenTabContext } from './screenTab'
+import { useIdle, usePanelZoom } from './shellHooks'
 
 const storageKey = 'genisis.menu'
+const tabsKey = 'genisis.tabs'
+
 interface MenuState {
   /** Groups the user opened or closed, by path; the others follow the page shown. */
   open: Record<string, boolean>
   /** The menu panel is hidden (the hamburger in the top bar). */
   hidden: boolean
+}
+
+interface TabsState {
+  tabs: PageTab[]
+  used: string[]
 }
 
 function loadMenuState(): MenuState {
@@ -24,10 +37,42 @@ function loadMenuState(): MenuState {
   }
 }
 
-/** The application frame, laid out like Genesis FIS: the coloured top bar, the menu of the desktop's top menus down the left, and the page. */
-export function AppLayout() {
+/** The tabs open before the page was reloaded (their screens start afresh). */
+function loadTabs(): TabsState {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(tabsKey) ?? '{}') as Partial<TabsState>
+    return { tabs: Array.isArray(saved.tabs) ? saved.tabs : [], used: Array.isArray(saved.used) ? saved.used : [] }
+  } catch {
+    return { tabs: [], used: [] }
+  }
+}
+
+function saveTabs(state: TabsState) {
+  try {
+    sessionStorage.setItem(tabsKey, JSON.stringify(state))
+  } catch {
+    // storage unavailable: the tabs last until the page is reloaded
+  }
+}
+
+/** Every group of the menu, by the path the menu state keys it with. */
+function groupPaths(nodes: MenuNode[], prefix = ''): string[] {
+  return nodes.flatMap((n) => {
+    if (n.kind !== 'group') return []
+    const path = prefix ? `${prefix}/${n.label}` : n.label
+    return [path, ...groupPaths(n.children, path)]
+  })
+}
+
+/**
+ * The application frame, laid out like Genesis FIS: the coloured top bar, the menu of the desktop's top menus down the left, and the page. The Home page
+ * stands on its own (no menu); every screen opened from the menu gets a tab above the page and keeps its state until its tab is closed.
+ */
+export function AppLayout({ pages }: { pages: ReactNode }) {
   const { session, logout, hasAccess } = useAuth()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const navigate = useNavigate()
   const [state, setState] = useState(loadMenuState)
   const [narrow, setNarrow] = useState(() => window.matchMedia?.('(max-width: 900px)').matches === true)
   // On a narrow screen the menu lies over the page: it is open for the page it was opened on, so choosing a page closes it.
@@ -35,6 +80,25 @@ export function AppLayout() {
   const drawerOpen = drawerFor === pathname
   const setDrawerOpen = (open: boolean) => setDrawerFor(open ? pathname : null)
   const tree = visibleMenu(menuSections, hasAccess)
+  const menuRef = useRef<HTMLElement>(null)
+  const { zoom, reset: resetZoom } = usePanelZoom(menuRef)
+
+  const routes = useMemo(() => createRoutesFromChildren(pages), [pages])
+  const onHome = pathname === HOME_PATH
+  const onMainMenu = pathname === MAIN_MENU_PATH
+  const isScreen = !onHome && !onMainMenu && (matchRoutes(routes, pathname)?.length ?? 0) > 0
+
+  // The open tabs follow the address: going to a screen opens its tab (or brings it forward, keeping the screen's own search).
+  const [tabState, setTabState] = useState(loadTabs)
+  const url = pathname + location.search
+  const [seenUrl, setSeenUrl] = useState<string | null>(null)
+  if (isScreen && seenUrl !== url) {
+    setSeenUrl(url)
+    setTabState(openTab(tabState.tabs, tabState.used, pathname, url))
+  }
+  useEffect(() => saveTabs(tabState), [tabState])
+  const tabs = tabState.tabs.some((t) => t.path === pathname) || !isScreen ? tabState.tabs : [...tabState.tabs, { path: pathname, url }]
+  const activePath = isScreen ? pathname : null
 
   const save = (next: MenuState) => {
     setState(next)
@@ -53,13 +117,48 @@ export function AppLayout() {
     return () => query.removeEventListener('change', onChange)
   }, [])
 
-  const menuShown = narrow ? drawerOpen : !state.hidden
+  // Ten minutes without any activity: back to the Home page (the open tabs stay).
+  useIdle(() => navigate(HOME_PATH), !onHome)
+
+  const menuShown = !onHome && (narrow ? drawerOpen : !state.hidden)
   const toggleMenu = () => (narrow ? setDrawerOpen(!drawerOpen) : save({ ...state, hidden: !state.hidden }))
+
+  /** Main Menu: back to the top level of the menu, every group closed and the list scrolled to its top. */
+  const topLevel = () => {
+    save({ ...state, open: Object.fromEntries(groupPaths(tree).map((p) => [p, false])) })
+    menuRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+    if (!activePath) navigate(MAIN_MENU_PATH)
+  }
+
+  const close = (path: string) => {
+    const next = closeTab(tabState.tabs, tabState.used, path)
+    setTabState({ tabs: next.tabs, used: next.used })
+    if (path === activePath) navigate(next.next)
+  }
+
+  const closeAll = () => {
+    setTabState({ tabs: [], used: [] })
+    navigate(MAIN_MENU_PATH)
+  }
+
+  /** Enter Main Menu (on the Home page): back to the screen last used, or the Main Menu when none is open. */
+  const enter = () => {
+    const last = [...tabState.used]
+      .reverse()
+      .map((p) => tabState.tabs.find((t) => t.path === p))
+      .find(Boolean)
+    navigate(last?.url ?? MAIN_MENU_PATH)
+  }
+
+  const signOut = () => {
+    saveTabs({ tabs: [], used: [] })
+    logout()
+  }
 
   const render = (node: MenuNode, path: string, depth: number) => {
     if (node.kind === 'link') {
       return (
-        <NavLink key={path} to={node.to} end className={`menu-link depth-${depth}`}>
+        <NavLink key={path} to={tabs.find((t) => t.path === node.to)?.url ?? node.to} end className={`menu-link depth-${depth}`}>
           {node.label}
         </NavLink>
       )
@@ -76,40 +175,107 @@ export function AppLayout() {
     )
   }
 
+  if (!onHome && !onMainMenu && !isScreen) return <Navigate to={HOME_PATH} replace />
+
+  const shellStyle = { '--menu-zoom': zoom.menu } as CSSProperties
+  const zoomed = (z: number) => (z === 1 ? undefined : { zoom: z })
+
   return (
-    <div className={`shell${menuShown ? '' : ' menu-hidden'}${narrow ? ' narrow' : ''}`}>
+    <div className={`shell${menuShown ? '' : ' menu-hidden'}${narrow ? ' narrow' : ''}${onHome ? ' home' : ''}`} style={shellStyle}>
       <header className="appbar">
-        <button
-          type="button"
-          className="icon-button"
-          onClick={toggleMenu}
-          aria-label={menuShown ? 'Hide menu' : 'Show menu'}
-          title={menuShown ? 'Hide menu' : 'Show menu'}
-          aria-expanded={menuShown}
-          aria-controls="app-menu"
-        >
-          <Icon name="menu" />
-        </button>
+        {!onHome && (
+          <button
+            type="button"
+            className="icon-button"
+            onClick={toggleMenu}
+            aria-label={menuShown ? 'Hide menu' : 'Show menu'}
+            title={menuShown ? 'Hide menu' : 'Show menu'}
+            aria-expanded={menuShown}
+            aria-controls="app-menu"
+          >
+            <Icon name="menu" />
+          </button>
+        )}
         <span className="appbar-title">Genisis</span>
         <span className="appbar-subtitle">TPA Management system</span>
         <span className="spacer" />
+        {(['page', 'menu'] as const).map(
+          (panel) =>
+            zoom[panel] !== 1 && (
+              <button
+                key={panel}
+                type="button"
+                className="zoom-pill"
+                onClick={() => resetZoom(panel)}
+                title={`${panel === 'page' ? 'Page' : 'Menu'} text size. Click to go back to 100% (Ctrl 0 over the ${panel}).`}
+              >
+                {panel === 'page' ? 'Page' : 'Menu'} {Math.round(zoom[panel] * 100)}%
+              </button>
+            ),
+        )}
+        <NavLink to={HOME_PATH} end className="appbar-home" title="Home page">
+          <Icon name="home" />
+          <span>Home</span>
+        </NavLink>
         <ThemeSwitcher />
         <span className="appbar-user">{session?.user.userName}</span>
-        <button type="button" className="appbar-logout" onClick={logout}>
+        <button type="button" className="appbar-logout" onClick={signOut}>
           Logout
         </button>
       </header>
       {narrow && drawerOpen && <div className="menu-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />}
-      <nav id="app-menu" className="app-menu" aria-label="Main menu" hidden={!menuShown}>
-        <NavLink to="/" end className="menu-link depth-0 menu-home">
-          Home
-        </NavLink>
+      <nav id="app-menu" ref={menuRef} className="app-menu" aria-label="Main menu" hidden={!menuShown} style={zoomed(zoom.menu)}>
+        <button
+          type="button"
+          className={`menu-link depth-0 menu-home${onMainMenu ? ' active' : ''}`}
+          onClick={topLevel}
+          title="Close every group and go to the top of the menu"
+        >
+          Main Menu
+        </button>
         {tree.map((n) => render(n, n.label, 0))}
       </nav>
       <main className="content">
-        <ErrorBoundary resetKey={pathname}>
-          <Outlet />
-        </ErrorBoundary>
+        {onHome && <HomePage onEnter={enter} />}
+        {!onHome && tabs.length > 0 && (
+          <div className="page-tabs" role="tablist" aria-label="Open screens">
+            <div className="page-tabs-list">
+              {tabs.map((t) => (
+                <div key={t.path} className={`page-tab${t.path === activePath ? ' active' : ''}`}>
+                  <NavLink to={t.url} role="tab" aria-selected={t.path === activePath} className="page-tab-link" title={tabTitle(t.path, menuSections)}>
+                    {tabTitle(t.path, menuSections)}
+                  </NavLink>
+                  <button
+                    type="button"
+                    className="page-tab-close"
+                    aria-label={`Close ${tabTitle(t.path, menuSections)}`}
+                    title="Close"
+                    onClick={() => close(t.path)}
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button type="button" className="ghost page-tabs-close-all" onClick={closeAll}>
+              Close All Tabs
+            </button>
+          </div>
+        )}
+        {onMainMenu && (
+          <div className="tab-panel" style={zoomed(zoom.page)}>
+            <MainMenuPage />
+          </div>
+        )}
+        {tabs.map((t) => (
+          <div key={t.path} className="tab-panel" role="tabpanel" hidden={t.path !== activePath} style={zoomed(zoom.page)}>
+            <ErrorBoundary resetKey={t.path}>
+              <ScreenTabContext.Provider value={{ close: () => close(t.path) }}>
+                <Routes location={t.path === activePath ? location : t.url}>{pages}</Routes>
+              </ScreenTabContext.Provider>
+            </ErrorBoundary>
+          </div>
+        ))}
       </main>
       <NotifyHost />
     </div>

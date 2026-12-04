@@ -2,7 +2,6 @@
 // generate one bordx for them. The worksheet rules are Inpatient Case Listing's plus the final ICD code, the cost centre and the group category.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { CheckField, ComboField, DateField, SelectField, TextField } from '../../components/Field'
@@ -30,6 +29,7 @@ import {
   totalApproved,
 } from './paymentAdviceBordxRules'
 import type { BordxLine, PayRow, PayValues } from './paymentAdviceBordxRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/payment-advice-bordx'
 const money = /Amt/
@@ -48,7 +48,7 @@ const bordxColumns: GridColumn<BordxLine>[] = [
 ]
 
 export function PaymentAdviceBordxPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const { worksheetVersions } = useScreenLookups()
   const [rows, setRows] = useState<PayRow[]>([])
   const [lines, setLines] = useState<BordxLine[]>([])
@@ -192,7 +192,7 @@ export function PaymentAdviceBordxPage() {
           <Stat label="Records" value={rows.length} />
           <Stat label="Selected" value={checked.size} />
           <Stat label="Total Amt" value={formatMoney(totalApproved(rows))} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

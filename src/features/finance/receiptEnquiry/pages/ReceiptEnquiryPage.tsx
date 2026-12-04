@@ -2,7 +2,6 @@
 // receipts (ReceiptSummary), then open one to see the claims it was allocated to, the fee invoice it pays and its SUN postings.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useQuery } from '@tanstack/react-query'
@@ -23,6 +22,7 @@ import { notify } from '../../../../lib/notifyStore'
 import { dmyDate, optionalText } from '../../../../lib/validation'
 import { receiptEnquiryApi } from '../api/receiptEnquiryApi'
 import type { CodeName, ReceiptAllocation, ReceiptDetail, ReceiptInvoice, ReceiptPosting, ReceiptRow, ReceiptSearchResult } from '../types'
+import { useCloseScreen } from '../../../../components/screenTab'
 
 interface Values {
   receiptNoFrom: string
@@ -130,7 +130,7 @@ const exportColumns: CsvColumn<ReceiptRow>[] = receiptColumns.map((c) => ({
 
 /** Finance &gt; Receipt Enquiry (read only). */
 export function ReceiptEnquiryPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useQuery({ queryKey: ['finance', 'receipt-enquiry', 'lookups'], queryFn: receiptEnquiryApi.lookups })
   const [result, setResult] = useState<ReceiptSearchResult | null>(null)
   const [detail, setDetail] = useState<ReceiptDetail | null>(null)
@@ -218,7 +218,7 @@ export function ReceiptEnquiryPage() {
           <span className="spacer" />
           <Stat label="Records" value={result?.rows.length ?? 0} />
           <Stat label="Total Amt" value={money(result?.total ?? 0)} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Exit
           </Button>
         </ActionBar>

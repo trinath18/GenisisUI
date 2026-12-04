@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { CheckField, ComboField, DateField, SelectField, TextField } from '../../components/Field'
@@ -34,6 +33,7 @@ import {
   yearOptions,
 } from './updateBordxRules'
 import type { SearchValues, UpdateRow, UpdateSearchResult, UpdateValues } from './updateBordxRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/update-bordx'
 const money = /Amt/
@@ -45,7 +45,7 @@ const columns: GridColumn<UpdateRow>[] = updateColumns.map((c, i) => ({
 }))
 
 export function UpdateBordxPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [busy, setBusy] = useState(false)
   const [found, setFound] = useState(0)
@@ -165,7 +165,7 @@ export function UpdateBordxPage() {
         <Stat label="Records" value={found} />
         <Stat label="Total Amt" value={formatMoney(totalApproved(list.rows))} />
         <Stat label="Amt Checked" value={formatMoney(totalApproved(list.ticked))} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

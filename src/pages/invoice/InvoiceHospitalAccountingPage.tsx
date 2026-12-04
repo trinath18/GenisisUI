@@ -2,7 +2,6 @@
 // "R - Reprint"), searched by invoice and registration date, hospital and batch. Print to File gives the listed invoices the day's next batch, marks them as printed and
 // downloads the list; Preview downloads it without marking anything.
 
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -30,6 +29,7 @@ import {
 } from './invoiceAccountingRules'
 import type { HospitalAccountingRow, HospitalFilterValues } from './invoiceAccountingRules'
 import { useAccountingList } from './useAccountingList'
+import { useCloseScreen } from '../../components/screenTab'
 
 const money = (n: number | null) => (n == null ? '' : formatMoney(n))
 
@@ -57,7 +57,7 @@ const exportColumns: CsvColumn<HospitalAccountingRow>[] = columns.map((c) => ({
 }))
 
 export function InvoiceHospitalAccountingPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const {
     register,
     handleSubmit,
@@ -149,7 +149,7 @@ export function InvoiceHospitalAccountingPage() {
             <Stat label="Records" value={list.rows.length} />
             <Stat label="Total Amt" value={formatMoney(totalPayable(list.rows))} />
             <Stat label="Seq No" value={batch || (printStatus === 'N' ? '' : '–')} />
-            <Button variant="link" onClick={() => navigate('/')}>
+            <Button variant="link" onClick={closeScreen}>
               Exit
             </Button>
           </ActionBar>

@@ -2,7 +2,6 @@
 // summary by hospital) with the desktop's criteria, each with an "is empty" tick. Print to File downloads the report as a CSV that opens in Excel.
 
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -33,11 +32,12 @@ import {
   trackingSchema,
 } from './invoiceTrackingRules'
 import type { TrackingResult, TrackingValues } from './invoiceTrackingRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const TEN_MINUTES = 10 * 60 * 1000
 
 export function InvoiceTrackingPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [result, setResult] = useState<TrackingResult | null>(null)
   const [busy, setBusy] = useState(false)
   const {
@@ -185,7 +185,7 @@ export function InvoiceTrackingPage() {
             <Stat label="Record(s)" value={total.cases} />
             <Stat label="of" value={total.rows} />
             <Stat label="Total Amt" value={formatMoney(total.amount)} />
-            <Button variant="link" onClick={() => navigate('/')}>
+            <Button variant="link" onClick={closeScreen}>
               Exit
             </Button>
           </ActionBar>

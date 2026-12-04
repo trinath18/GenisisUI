@@ -2,7 +2,6 @@
 // dates. The rules are in bordxSendDateRules.
 
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Field, SelectField } from '../../components/Field'
 import { DataGrid } from '../../components/DataGrid'
 import type { GridColumn } from '../../components/DataGrid'
@@ -13,6 +12,7 @@ import { ask, notify } from '../../lib/notifyStore'
 import { api, errorMessage } from '../../api/client'
 import { acceptedFiles, canUpload, confirmText, fileRequired, kindOptions, layoutHint, lineColumns, uploadLabel } from './bordxSendDateRules'
 import type { SendDateKind, SendDateLine, SendDateResult } from './bordxSendDateRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/claim-bordx/send-date'
 
@@ -21,7 +21,7 @@ function gridColumns(kind: SendDateKind): GridColumn<SendDateLine>[] {
 }
 
 export function BordxSendDatePage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const input = useRef<HTMLInputElement>(null)
   const [kind, setKind] = useState<SendDateKind>('send')
   const [file, setFile] = useState<File | null>(null)
@@ -115,7 +115,7 @@ export function BordxSendDatePage() {
           <Stat label="Rows" value={rows.length} />
           <Stat label="Errors" value={result?.errors ?? 0} />
           <Stat label="Uploaded" value={result?.updated ?? 0} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

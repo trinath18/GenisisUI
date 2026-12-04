@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useQuery } from '@tanstack/react-query'
@@ -36,6 +35,7 @@ import {
   versionEnabled,
 } from './generateInvoiceRules'
 import type { InvoiceDocument, InvoiceRow, InvoiceSearchResult, InvoiceValues } from './generateInvoiceRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/contribution-billing/generate-invoice'
 const columns: GridColumn<InvoiceRow>[] = invoiceColumns.map((c, i) => ({
@@ -47,7 +47,7 @@ const columns: GridColumn<InvoiceRow>[] = invoiceColumns.map((c, i) => ({
 
 /** Generate Invoice, or with `endorsement` Generate Invoice (Endorsement): the same invoice, of the members picked by their endorsement bordx date. */
 export function GenerateInvoicePage({ endorsement = false }: { endorsement?: boolean }) {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<InvoiceSearchResult | null>(null)
@@ -201,7 +201,7 @@ export function GenerateInvoicePage({ endorsement = false }: { endorsement?: boo
         <span className="spacer" />
         <Stat label="Total Principal" value={result?.principals ?? 0} />
         <Stat label="Total Supp" value={result?.supplementary ?? 0} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

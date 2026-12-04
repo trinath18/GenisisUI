@@ -2,7 +2,6 @@
 // under a new batch number and download the journal file the SUN import takes.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useQuery } from '@tanstack/react-query'
@@ -22,6 +21,7 @@ import { dmyDate, optionalText } from '../../../../lib/validation'
 import { sunPostingApi } from '../api/sunPostingApi'
 import { keyedLines, pairSelection, pickedInvoices, postProblem } from '../journalRules'
 import type { CodeName, JournalLine, PostType, SearchMode, SunPostingSearchResult } from '../types'
+import { useCloseScreen } from '../../../../components/screenTab'
 
 type Line = JournalLine & { key: string }
 
@@ -124,7 +124,7 @@ const columns: GridColumn<Line>[] = [
 
 /** Finance &gt; SUN Posting (legacy frmPostingInvoiceMBM). */
 export function SunPostingPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useQuery({ queryKey: ['finance', 'sun-posting', 'lookups'], queryFn: sunPostingApi.lookups })
   const [result, setResult] = useState<SunPostingSearchResult | null>(null)
   const [mode, setMode] = useState<SearchMode>('all')
@@ -347,7 +347,7 @@ export function SunPostingPage() {
           <Stat label="DR Amt" value={formatMoney(result?.debitTotal ?? 0)} />
           <Stat label="CR Amt" value={formatMoney(result?.creditTotal ?? 0)} />
           <Stat label="Posted" value={result?.posted ? 'Yes' : 'No'} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Exit
           </Button>
         </ActionBar>

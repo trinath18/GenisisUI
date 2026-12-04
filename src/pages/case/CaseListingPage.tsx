@@ -2,7 +2,6 @@
 // search worksheets, tick the ones to include, then generate the bordx and review the generated bordx list.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
@@ -22,6 +21,7 @@ import { dmyDate, optionalText } from '../../lib/validation'
 import { isoDmy, isoToDmy, S } from './caseShared'
 import { NO_DOCUMENTS, needsDocuments, selectionProblem } from './listingRules'
 import { useScreenLookups } from './useScreenLookups'
+import { useCloseScreen } from '../../components/screenTab'
 
 interface WorksheetRow {
   payor: string
@@ -195,7 +195,7 @@ const exportColumns: CsvColumn<WorksheetRow>[] = worksheetColumns.map((c) => ({
 }))
 
 export function CaseListingPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const { payors, worksheetVersions } = useScreenLookups({ payors: true })
   const [worksheets, setWorksheets] = useState<WorksheetRow[]>([])
   const [bordxList, setBordxList] = useState<BordxRow[]>([])
@@ -410,7 +410,7 @@ export function CaseListingPage() {
           <Stat label="Records" value={worksheets.length} />
           <Stat label="Selected" value={checked.size} />
           <Stat label="Total Amt" value={money(totalApproved)} />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>

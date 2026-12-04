@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { ComboField, DateField, SelectField, TextField } from '../../components/Field'
@@ -31,6 +30,7 @@ import {
   totalFees,
 } from './mcoReinstatementRules'
 import type { McoDocument, McoRow, McoSearchResult, McoValues } from './mcoReinstatementRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const base = '/api/contribution-billing/mco-reinstatement'
 const columns: GridColumn<McoRow>[] = mcoColumns.map((c, i) => ({
@@ -41,7 +41,7 @@ const columns: GridColumn<McoRow>[] = mcoColumns.map((c, i) => ({
 }))
 
 export function McoReinstatementPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const lookups = useWorksheetLookups()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<McoSearchResult | null>(null)
@@ -154,7 +154,7 @@ export function McoReinstatementPage() {
         <Stat label="Total Principal" value={result?.principals ?? 0} />
         <Stat label="Total Supp" value={result?.supplementary ?? 0} />
         <Stat label="Total MCO Fee" value={totalFees(result?.rows ?? [])} />
-        <Button variant="link" onClick={() => navigate('/')}>
+        <Button variant="link" onClick={closeScreen}>
           Close
         </Button>
       </ActionBar>

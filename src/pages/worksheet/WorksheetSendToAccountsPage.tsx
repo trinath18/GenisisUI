@@ -2,7 +2,6 @@
 // to accounts and record the date they were sent; the server adds a "sent to account" line to each case's remarks.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { CheckField, ComboField, DateField, SelectField, TextField } from '../../components/Field'
@@ -31,6 +30,7 @@ import {
   worksheetKey,
 } from './worksheetRules'
 import type { AccountsValues, SearchResult } from './worksheetRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 interface AccountsRow {
   payor: string | null
@@ -83,7 +83,7 @@ async function load(v: AccountsValues) {
 }
 
 export function WorksheetSendToAccountsPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const list = useTickList<AccountsRow>(worksheetKey, accountsTickProblem)
   const [busy, setBusy] = useState(false)
   const {
@@ -219,7 +219,7 @@ export function WorksheetSendToAccountsPage() {
             <Stat label="Records" value={list.rows.length} />
             <Stat label="Selected" value={list.checked.size} />
             <Stat label="Total Amt" value={formatMoney(total)} />
-            <Button variant="link" onClick={() => navigate('/')}>
+            <Button variant="link" onClick={closeScreen}>
               Close
             </Button>
           </ActionBar>

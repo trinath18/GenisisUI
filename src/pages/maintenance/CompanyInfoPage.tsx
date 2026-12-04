@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { TextAreaField, TextField } from '../../components/Field'
@@ -12,11 +11,12 @@ import { ask, notify } from '../../lib/notifyStore'
 import { api, errorMessage } from '../../api/client'
 import { companyInfoDefaults, companyInfoFromRow, companyInfoProblem, companyInfoRequest, companyInfoSchema } from './companyInfoRules'
 import type { CompanyInfoRow, CompanyInfoValues } from './companyInfoRules'
+import { useCloseScreen } from '../../components/screenTab'
 
 const path = '/api/maintenance/company-info'
 
 export function CompanyInfoPage() {
-  const navigate = useNavigate()
+  const closeScreen = useCloseScreen()
   const [busy, setBusy] = useState(false)
   const {
     register,
@@ -83,7 +83,7 @@ export function CompanyInfoPage() {
             Update
           </Button>
           <span className="spacer" />
-          <Button variant="link" onClick={() => navigate('/')}>
+          <Button variant="link" onClick={closeScreen}>
             Close
           </Button>
         </ActionBar>
