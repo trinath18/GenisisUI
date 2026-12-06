@@ -12,13 +12,16 @@ import { Button } from '../../components/Button'
 import { downloadCsv } from '../../lib/exportCsv'
 import { ask, notify } from '../../lib/notifyStore'
 import { api, errorMessage } from '../../api/client'
-import { emptyValues, listColumns, rowProblem, rowRequest, searchProblem, valuesOf } from './surgicalScheduleRules'
+import { ALL, allListColumns, emptyValues, listColumns, listsAll, rowProblem, rowRequest, searchProblem, valuesOf } from './surgicalScheduleRules'
 import type { SurgicalKey, SurgicalPayor, SurgicalRow, SurgicalScheduleResult, SurgicalValues } from './surgicalScheduleRules'
 import { useCloseScreen } from '../../components/screenTab'
 
 const path = '/api/maintenance/surgical-schedule'
 const fieldError = (message?: string): FieldError | undefined => (message ? { type: 'manual', message } : undefined)
-const columns: GridColumn<SurgicalRow>[] = listColumns.map((c, i) => ({ key: `c${i}`, label: c.label, value: c.value, align: i === 2 ? 'right' : undefined }))
+const gridColumns = (list: typeof listColumns): GridColumn<SurgicalRow>[] =>
+  list.map((c, i) => ({ key: `c${i}`, label: c.label, value: c.value, align: c.label === 'Percentage' ? 'right' : undefined }))
+const columns = gridColumns(listColumns)
+const allColumns = gridColumns([...allListColumns, ...listColumns])
 
 export function SurgicalSchedulePage() {
   const closeScreen = useCloseScreen()
@@ -101,6 +104,7 @@ export function SurgicalSchedulePage() {
     setErrors({})
   }
 
+  const shownAll = shown ? listsAll({ payor: shown.plan.payor, plan: shown.plan.planCode }) : false
   const set = (field: keyof SurgicalValues) => (e: { target: { value: string } }) => setValues({ ...values, [field]: e.target.value })
 
   return (
@@ -111,7 +115,7 @@ export function SurgicalSchedulePage() {
           <SelectField
             label="Payor"
             required
-            options={payors.map((p) => ({ value: p.code, label: `${p.code} - ${p.name}` }))}
+            options={[{ value: ALL, label: `${ALL} - All` }, ...payors.map((p) => ({ value: p.code, label: `${p.code} - ${p.name}` }))]}
             value={key.payor}
             error={fieldError(errors.payor)}
             onChange={(e) => setKey({ ...key, payor: e.target.value })}
@@ -124,6 +128,9 @@ export function SurgicalSchedulePage() {
             error={fieldError(errors.plan)}
             onChange={(e) => setKey({ ...key, plan: e.target.value.toUpperCase() })}
           />
+          <p className="muted">
+            Enter <strong>00</strong> as the Plan Code (or pick <strong>00 - All</strong> as the Payor) to list all plans for an audit review.
+          </p>
         </fieldset>
         <ActionBar label="Search actions">
           <Button variant="primary" type="submit" busy={busy} busyLabel="Searching…">
@@ -131,7 +138,11 @@ export function SurgicalSchedulePage() {
           </Button>
           <Button
             variant="ghost"
-            onClick={() => (shown?.rows.length ? downloadCsv('surgical-schedule.csv', listColumns, shown.rows) : notify('Report cannot be printed without any record.', 'info'))}
+            onClick={() =>
+              shown?.rows.length
+                ? downloadCsv('surgical-schedule.csv', shownAll ? [...allListColumns, ...listColumns] : listColumns, shown.rows)
+                : notify('Report cannot be printed without any record.', 'info')
+            }
           >
             Print to File
           </Button>
@@ -146,18 +157,27 @@ export function SurgicalSchedulePage() {
       {shown && (
         <>
           <DataGrid
-            caption={`Surgical schedule of plan ${shown.plan.planCode} (${shown.plan.payor})${shown.plan.description ? ` - ${shown.plan.description}` : ''}`}
-            columns={columns}
+            caption={
+              shownAll
+                ? `Surgical schedule: ${shown.plan.description ?? 'all plans'} (audit review, read only)`
+                : `Surgical schedule of plan ${shown.plan.planCode} (${shown.plan.payor})${shown.plan.description ? ` - ${shown.plan.description}` : ''}`
+            }
+            columns={shownAll ? allColumns : columns}
             rows={shown.rows}
             rowKey={(r) => String(r.index)}
             selectedKey={selected ? String(selected.index) : null}
-            onSelect={(r) => {
-              setSelected(r)
-              setValues(valuesOf(r))
-              setErrors({})
-            }}
-            empty="This plan has no surgical schedule. Enter a row below and press Save."
+            onSelect={
+              shownAll
+                ? undefined
+                : (r) => {
+                    setSelected(r)
+                    setValues(valuesOf(r))
+                    setErrors({})
+                  }
+            }
+            empty={shownAll ? 'No plan matching this search has a surgical schedule.' : 'This plan has no surgical schedule. Enter a row below and press Save.'}
           />
+          {!shownAll && (
           <form onSubmit={(e) => e.preventDefault()} noValidate className="screen-form">
             <fieldset>
               <legend>{selected ? 'Change the row' : 'New row'}</legend>
@@ -199,6 +219,7 @@ export function SurgicalSchedulePage() {
               </Button>
             </ActionBar>
           </form>
+          )}
         </>
       )}
     </PageShell>

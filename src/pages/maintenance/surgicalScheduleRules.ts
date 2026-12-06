@@ -10,6 +10,9 @@ export interface SurgicalPayor {
 
 export interface SurgicalRow {
   index: number
+  payor?: string | null
+  planCode?: string | null
+  planDescription?: string | null
   mainCategory: string | null
   subCategory: string | null
   percentage: number | null
@@ -30,6 +33,12 @@ export interface SurgicalValues {
   subCategory: string
   percentage: string
 }
+
+/** "00" as the payor or the plan code lists every payor's or plan's schedule, for an audit review (no payor or plan uses that code). */
+export const ALL = '00'
+
+/** Whether the search lists all payors or plans: a list to review, whose rows cannot be changed. */
+export const listsAll = (key: SurgicalKey) => key.payor.trim() === ALL || key.plan.trim() === ALL
 
 export const emptyValues: SurgicalValues = { mainCategory: '', subCategory: '', percentage: '' }
 
@@ -66,6 +75,13 @@ export const valuesOf = (r: SurgicalRow): SurgicalValues => ({
   subCategory: r.subCategory ?? '',
   percentage: r.percentage == null ? '' : String(r.percentage),
 })
+
+/** The columns of a list of all payors or plans: each row's payor and plan first. */
+export const allListColumns: CsvColumn<SurgicalRow>[] = [
+  { label: 'Payor', value: (r) => r.payor ?? '' },
+  { label: 'Plan Code', value: (r) => r.planCode ?? '' },
+  { label: 'Plan Description', value: (r) => r.planDescription ?? '' },
+]
 
 export const listColumns: CsvColumn<SurgicalRow>[] = [
   { label: 'Surgical Main Category', value: (r) => r.mainCategory ?? '' },
