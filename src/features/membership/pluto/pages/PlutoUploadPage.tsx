@@ -7,7 +7,7 @@ import { plutoApi } from '../api/plutoApi'
 import { ACCEPTED_FILE_TYPES, CONFIRM_UPLOAD_MESSAGE } from '../constants'
 import { Button } from '../../../../components/Button'
 
-/** Membership &gt; Upload Membership Excel (Pluto) (legacy frmMembershipExcelPluto). */
+/** Membership &gt; Upload Membership Excel (legacy frmMembershipExcelPluto). */
 export function PlutoUploadPage() {
   const [file, setFile] = useState<File | null>(null)
   const upload = useMutation({ mutationFn: (chosen: File) => plutoApi.upload(chosen) })
@@ -18,7 +18,7 @@ export function PlutoUploadPage() {
 
   return (
     <section>
-      <h2>Upload Membership Excel (Pluto)</h2>
+      <h2>Upload Membership Excel</h2>
       <div className="registration">
         <fieldset>
           <legend>Workbook</legend>

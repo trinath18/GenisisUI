@@ -6,7 +6,7 @@ import { plutoApi, plutoKeys } from '../api/plutoApi'
 import { ASCII_GENERATED_MESSAGE, HEALTH_CODES, PAYORS_STALE_MS } from '../constants'
 import { Button } from '../../../../components/Button'
 
-/** Membership &gt; Generate Membership ASCII (Pluto) (legacy frmMembershipASCIIPluto). */
+/** Membership &gt; Generate Membership ASCII (legacy frmMembershipASCIIPluto). */
 export function PlutoAsciiPage() {
   const [healthCode, setHealthCode] = useState('')
   const [payorCode, setPayorCode] = useState('')
@@ -22,7 +22,7 @@ export function PlutoAsciiPage() {
 
   return (
     <section>
-      <h2>Membership ASCII (Pluto)</h2>
+      <h2>Membership ASCII</h2>
       <div className="registration">
         <fieldset>
           <legend>File</legend>
