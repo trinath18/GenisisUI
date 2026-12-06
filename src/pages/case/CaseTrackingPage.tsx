@@ -4,6 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
 import { DataTable } from '../../components/DataTable'
+import { ExportMenu } from '../../components/ExportMenu'
+import { singleList } from '../../lib/exportSpec'
+import type { ExportColumn } from '../../lib/exportSpec'
 import type { Column } from '../../components/DataTable'
 import { formatMoney, formatValue } from '../../lib/format'
 import type { Row } from '../../lib/format'
@@ -46,6 +49,11 @@ const columns: Column[] = [
   { key: 'ClaimOpenDate', label: 'Claim Opened' },
   { key: 'CaseOpenBy', label: 'Opened By' },
 ]
+
+/** The Export List file: the columns of the list, the amounts as numbers. */
+const exportColumns: ExportColumn<Row>[] = columns.map((c) =>
+  c.format === money ? { label: c.label, numeric: true, value: (r) => (r[c.key] == null ? '' : Number(r[c.key])) } : { label: c.label, value: (r) => formatValue(r[c.key]) },
+)
 
 type Filters = Record<string, string>
 
@@ -118,6 +126,16 @@ export function CaseTrackingPage() {
     setApplied(params)
   }
 
+  function exportSpec() {
+    const rows = tracking.data ?? []
+    if (rows.length === 0) return 'Press Show to list the cases first; there is nothing to export yet.'
+    const sum = summary.data
+    const subtitle = sum
+      ? `Cases: ${formatValue(sum.CaseCount)} · Actual: RM ${formatMoney(sum.ActualAmt)} · Approved: RM ${formatMoney(sum.ApprovedAmt)}`
+      : `${rows.length} case(s)`
+    return singleList('case-tracking', 'Case Tracking', exportColumns, rows, subtitle)
+  }
+
   const l = lookups.data
   const pf = { form, set, size: 'fill' as const }
   const pfSel = { form, set, size: 'fill' as const }
@@ -155,6 +173,7 @@ export function CaseTrackingPage() {
               <TextFilter name="regFrom" label="Reg From" form={form} set={set} type="date" />
               <TextFilter name="regTo" label="Reg To" form={form} set={set} type="date" />
               <button type="submit">Show</button>
+              <ExportMenu label="Export List" disabled={tracking.isFetching} spec={exportSpec} />
             </div>
         </fieldset>
 
