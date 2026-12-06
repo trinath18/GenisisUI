@@ -15,9 +15,14 @@ import { useCloseScreen } from '../../components/screenTab'
 
 const path = '/api/maintenance/company-info'
 
+/** The company the application runs for, shown until Company Info holds a name. */
+const COMPANY_NAME = 'GenesisOneOne'
+
 export function CompanyInfoPage() {
   const closeScreen = useCloseScreen()
   const [busy, setBusy] = useState(false)
+  /** The heading: the saved company name, or the application's company when none is saved. */
+  const [heading, setHeading] = useState(COMPANY_NAME)
   const {
     register,
     handleSubmit,
@@ -36,7 +41,10 @@ export function CompanyInfoPage() {
       .then(({ data }) => {
         if (cancelled) return
         if (!data.tableExists) notify('The Company table is not in this database.', 'error')
-        else if (data.found) reset(companyInfoFromRow(data))
+        else if (data.found) {
+          reset(companyInfoFromRow(data))
+          if (data.name?.trim()) setHeading(data.name.trim())
+        }
         else notify('Record not found', 'info')
       })
       .catch((e) => notify(errorMessage(e), 'error'))
@@ -57,6 +65,7 @@ export function CompanyInfoPage() {
     try {
       const { data } = await api.put<{ message: string }>(path, companyInfoRequest(getValues()))
       notify(data.message, 'success')
+      if (getValues().name.trim()) setHeading(getValues().name.trim())
     } catch (e) {
       notify(errorMessage(e), 'error')
     } finally {
@@ -68,7 +77,7 @@ export function CompanyInfoPage() {
     <PageShell title="Company Information" subtitle="The company's details.">
       <form onSubmit={(e: FormEvent) => void save(e)} noValidate className="screen-form">
         <fieldset>
-          <legend>MediExpress (M) Sdn Bhd</legend>
+          <legend>{heading}</legend>
           <TextField label="Company Code" required maxLength={50} error={errors.code} {...register('code')} />
           <TextField label="Company Name" required maxLength={150} error={errors.name} {...register('name')} />
           <TextAreaField label="Address" maxLength={200} rows={3} error={errors.address} {...register('address')} />

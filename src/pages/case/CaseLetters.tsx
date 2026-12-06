@@ -52,7 +52,7 @@ function Signoff({ f }: { f: F }) {
         <br />
         <strong>{f.staffName}</strong>
         <br />
-        <span className="muted">Genisis Sdn Bhd</span>
+        <span className="muted">Genesis Sdn Bhd</span>
       </p>
     </div>
   )
@@ -87,7 +87,7 @@ function TakeHomeDrugs({ f }: { f: F }) {
       <PatientBlock f={f} />
       <p>
         Please arrange the take-home drugs for the above patient and forward the itemised list together with
-        the discharge summary to Genisis for review.
+        the discharge summary to Genesis for review.
       </p>
       <p className="muted">Prepared by: {f.staffCode}</p>
       <Signoff f={f} />
@@ -251,7 +251,7 @@ function ReimbursementRequest({ f }: { f: F }) {
       <PatientBlock f={f} />
       <p>
         To process the reimbursement for the above hospitalisation, please forward the original
-        itemised bills, receipts and the completed claim documentation to Genisis for review.
+        itemised bills, receipts and the completed claim documentation to Genesis for review.
       </p>
       <Signoff f={f} />
     </>

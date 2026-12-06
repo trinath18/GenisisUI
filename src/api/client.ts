@@ -78,7 +78,7 @@ export function errorMessage(error: unknown): string {
     if (data?.message) return data.message
     if (data?.title) return data.title
     if (error.code === AxiosError.ECONNABORTED || error.code === AxiosError.ETIMEDOUT) return 'The request took too long. Try again, or narrow the search.'
-    if (!error.response) return 'Cannot reach the Genisis API. Is it running?'
+    if (!error.response) return 'Cannot reach the Genesis API. Is it running?'
   }
   return error instanceof Error ? error.message : 'Unexpected error'
 }

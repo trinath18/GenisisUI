@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { companyInfoDefaults, companyInfoFromRow, companyInfoProblem, companyInfoRequest, companyInfoSchema } from './companyInfoRules'
 
-const full = { code: 'MX', name: 'MediExpress', address: '1 Jalan', phone: '03-1234.5678', fax: '', email: 'a@b.my', homepage: 'www.b.my', currentYear: '2026' }
+const full = { code: 'MX', name: 'GenesisOneOne', address: '1 Jalan', phone: '03-1234.5678', fax: '', email: 'a@b.my', homepage: 'www.b.my', currentYear: '2026' }
 
 describe('Company Info', () => {
   it('asks for the code, the name and the year, one at a time, in the desktops order', () => {

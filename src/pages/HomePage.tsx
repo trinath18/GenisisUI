@@ -11,7 +11,7 @@ export function HomePage({ onEnter }: { onEnter: () => void }) {
         </svg>
       </div>
       <div className="home-banner">
-        <span className="home-banner-title">Genisis</span>
+        <span className="home-banner-title">Genesis</span>
         <span className="home-banner-subtitle">TPA Management system</span>
       </div>
       <button type="button" className="home-enter" onClick={onEnter} autoFocus>
