@@ -16,7 +16,7 @@ import { useCloseScreen } from '../../components/screenTab'
 const path = '/api/maintenance/company-info'
 
 /** The company the application runs for, shown until Company Info holds a name. */
-const COMPANY_NAME = 'GenesisOneOne'
+const COMPANY_NAME = 'GENESIS1 ONE'
 
 export function CompanyInfoPage() {
   const closeScreen = useCloseScreen()

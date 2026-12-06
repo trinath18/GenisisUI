@@ -154,7 +154,7 @@ export function listingColumns(reportType: string | null): CsvColumn<RecoveryRow
 }
 
 /** The payment note the template carries under the totals. */
-export const PAYMENT_NOTE = 'Kindly note that payment term is 14 days and payment should be issued to GenesisOneOne'
+export const PAYMENT_NOTE = 'Kindly note that payment term is 14 days and payment should be issued to GENESIS1 ONE'
 
 /**
  * The file "Print" writes: the payor, the policy, its period and today's date at the top (the first row's), the rows numbered from 1, the totals under the amount columns and the payment note.
