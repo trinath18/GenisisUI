@@ -218,6 +218,15 @@ export function visibleMenu(sections: MenuSection[], hasAccess: (position: numbe
   return tree
 }
 
+/** Where a screen sits in the menu ("Case", "Case Workflow", "Tracking"), or null for a screen not in the menu. */
+export function menuTrail(path: string, sections: MenuSection[]): string[] | null {
+  for (const section of sections) {
+    const item = section.items.find((i) => i.to === path)
+    if (item) return [section.label, ...(item.group ? [item.group] : []), item.label]
+  }
+  return null
+}
+
 /** Whether the page shown is in the group, so the group opens itself. */
 export function containsRoute(node: MenuNode, pathname: string): boolean {
   if (node.kind === 'link') return pathname === node.to || pathname.startsWith(`${node.to}/`)

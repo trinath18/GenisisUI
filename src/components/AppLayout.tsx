@@ -6,8 +6,9 @@ import { HomePage, MainMenuPage } from '../pages/HomePage'
 import { ThemeSwitcher } from '../theme/ThemeSwitcher'
 import { Icon } from './icons'
 import { ErrorBoundary } from './ErrorBoundary'
+import { HelpPanel } from './HelpPanel'
 import { NotifyHost } from './notify'
-import { containsRoute, menuSections, visibleMenu } from './menu'
+import { containsRoute, menuSections, menuTrail, visibleMenu } from './menu'
 import type { MenuNode } from './menu'
 import { closeTab, HOME_PATH, MAIN_MENU_PATH, openTab, tabTitle } from './pageTabs'
 import type { PageTab } from './pageTabs'
@@ -117,6 +118,18 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
     return () => query.removeEventListener('change', onChange)
   }, [])
 
+  // Help: the top bar's Help button, or F1 anywhere.
+  const [helpOpen, setHelpOpen] = useState(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'F1' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return
+      e.preventDefault()
+      setHelpOpen(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   // Ten minutes without any activity: back to the Home page (the open tabs stay).
   useIdle(() => navigate(HOME_PATH), !onHome)
 
@@ -198,7 +211,7 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
             <Icon name="menu" />
           </button>
         )}
-        <span className="appbar-title">Genisis</span>
+        <span className="appbar-title">Genesis</span>
         <span className="appbar-subtitle">TPA Management system</span>
         <span className="spacer" />
         {(['page', 'menu'] as const).map(
@@ -223,6 +236,10 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
         </NavLink>
         <ThemeSwitcher />
         <span className="appbar-user">{session?.user.userName}</span>
+        <button type="button" className="appbar-help" onClick={() => setHelpOpen(true)} title="Help (F1)" aria-haspopup="dialog">
+          <Icon name="help" />
+          <span>Help</span>
+        </button>
         <button type="button" className="appbar-logout" onClick={signOut}>
           Logout
         </button>
@@ -283,6 +300,15 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
           </div>
         ))}
       </main>
+      {helpOpen && (
+        <HelpPanel
+          context={{
+            title: activePath ? tabTitle(activePath, menuSections) : onHome ? 'Home' : 'Main Menu',
+            trail: activePath ? menuTrail(activePath, menuSections) : null,
+          }}
+          onClose={() => setHelpOpen(false)}
+        />
+      )}
       <NotifyHost />
     </div>
   )

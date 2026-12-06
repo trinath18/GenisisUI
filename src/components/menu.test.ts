@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { containsRoute, menuSections, visibleMenu } from './menu'
+import { containsRoute, menuSections, menuTrail, visibleMenu } from './menu'
 import type { MenuNode, MenuSection } from './menu'
 
 const sections: MenuSection[] = [
@@ -49,5 +49,13 @@ describe('the FIS-style menu', () => {
     expect(containsRoute(caseGroup, '/case/enquiry/123')).toBe(true)
     expect(containsRoute(caseGroup, '/case/enquiry-other')).toBe(false)
     expect(containsRoute(caseGroup, '/payment/x')).toBe(false)
+  })
+})
+
+describe('the menu trail', () => {
+  it('names the menu, sub-menu and item of a screen, and nothing for a screen not in the menu', () => {
+    expect(menuTrail('/membership/enquiry', menuSections)).toEqual(['Membership', 'Enquiry'])
+    expect(menuTrail('/maintenance/security/department', menuSections)).toEqual(['Maintenance', 'Security', 'Department'])
+    expect(menuTrail('/nowhere', menuSections)).toBeNull()
   })
 })

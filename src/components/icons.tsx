@@ -90,6 +90,13 @@ const glyphs: Record<string, ReactNode> = {
   ),
   chevRight: <path d="M9 18l6-6-6-6" />,
   close: <path d="M18 6L6 18M6 6l12 12" />,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+      <path d="M12 17h.01" />
+    </>
+  ),
 }
 
 export type IconName = keyof typeof glyphs
