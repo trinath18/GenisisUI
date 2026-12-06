@@ -12,7 +12,7 @@ import type { MenuNode } from './menu'
 import { closeTab, HOME_PATH, MAIN_MENU_PATH, openTab, tabTitle } from './pageTabs'
 import type { PageTab } from './pageTabs'
 import { ScreenTabContext } from './screenTab'
-import { useIdle, usePanelZoom } from './shellHooks'
+import { useIdle, useMenuFit, usePanelZoom } from './shellHooks'
 
 const storageKey = 'genisis.menu'
 const tabsKey = 'genisis.tabs'
@@ -121,6 +121,8 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
   useIdle(() => navigate(HOME_PATH), !onHome)
 
   const menuShown = !onHome && (narrow ? drawerOpen : !state.hidden)
+  // The menu is drawn at its chosen size, or smaller when its list would not fit the window's height (a short window or a large browser zoom).
+  const menuZoom = useMenuFit(menuRef, zoom.menu, menuShown, tree.length)
   const toggleMenu = () => (narrow ? setDrawerOpen(!drawerOpen) : save({ ...state, hidden: !state.hidden }))
 
   /** Main Menu: back to the top level of the menu, every group closed and the list scrolled to its top. */
@@ -177,7 +179,7 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
 
   if (!onHome && !onMainMenu && !isScreen) return <Navigate to={HOME_PATH} replace />
 
-  const shellStyle = { '--menu-zoom': zoom.menu } as CSSProperties
+  const shellStyle = { '--menu-zoom': menuZoom } as CSSProperties
   const zoomed = (z: number) => (z === 1 ? undefined : { zoom: z })
 
   return (
@@ -207,7 +209,9 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
                 type="button"
                 className="zoom-pill"
                 onClick={() => resetZoom(panel)}
-                title={`${panel === 'page' ? 'Page' : 'Menu'} text size. Click to go back to 100% (Ctrl 0 over the ${panel}).`}
+                title={`${panel === 'page' ? 'Page' : 'Menu'} text size. Click to go back to 100% (Ctrl 0 over the ${panel}).${
+                  panel === 'menu' && menuZoom < zoom.menu ? ` Drawn at ${Math.round(menuZoom * 100)}% so the whole menu fits the window.` : ''
+                }`}
               >
                 {panel === 'page' ? 'Page' : 'Menu'} {Math.round(zoom[panel] * 100)}%
               </button>
@@ -224,15 +228,17 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
         </button>
       </header>
       {narrow && drawerOpen && <div className="menu-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />}
-      <nav id="app-menu" ref={menuRef} className="app-menu" aria-label="Main menu" hidden={!menuShown} style={zoomed(zoom.menu)}>
-        <button
-          type="button"
-          className={`menu-link depth-0 menu-home${onMainMenu ? ' active' : ''}`}
-          onClick={topLevel}
-          title="Close every group and go to the top of the menu"
-        >
-          Main Menu
-        </button>
+      <nav id="app-menu" ref={menuRef} className="app-menu" aria-label="Main menu" hidden={!menuShown} style={zoomed(menuZoom)}>
+        <div className="menu-home-bar">
+          <button
+            type="button"
+            className={`menu-link depth-0 menu-home${onMainMenu ? ' active' : ''}`}
+            onClick={topLevel}
+            title="Close every group and go to the top of the menu"
+          >
+            Main Menu
+          </button>
+        </div>
         {tree.map((n) => render(n, n.label, 0))}
       </nav>
       <main className="content">

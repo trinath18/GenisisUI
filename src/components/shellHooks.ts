@@ -84,6 +84,65 @@ export function usePanelZoom(menu: React.RefObject<HTMLElement | null>) {
   return { zoom, reset: (panel: ZoomPanel) => change(panel, 0) }
 }
 
+// ---- Menu fit: the menu's top level (Main Menu and every group, closed) always fits the height it has. When the chosen menu size would not fit (a short window,
+// a large browser zoom, a large Menu %), the menu is drawn smaller, as Ctrl - would, instead of hiding part of its list behind a scroll bar. An opened group may
+// still scroll; Main Menu stays pinned at the top to close them all.
+
+/** The smallest the menu is drawn to make it fit; below this it scrolls instead. */
+export const MENU_FIT_FLOOR = 0.5
+
+/**
+ * The size to draw the menu at: the `chosen` size, or smaller when `natural` (the height of the top-level list at size 1, CSS px) would not fit in `available`
+ * (the height the menu has, CSS px), but never smaller than `floor` (or the chosen size, when that is smaller still).
+ */
+export function fitZoom(chosen: number, available: number, natural: number, floor = MENU_FIT_FLOOR): number {
+  if (!(available > 0) || !(natural > 0)) return chosen
+  const fits = Math.floor((available / natural) * 100) / 100
+  return Math.min(chosen, Math.max(fits, Math.min(floor, chosen)))
+}
+
+/** The height of the menu's top level, closed, at size 1: Main Menu and the head of every group, with their margins and the menu's padding. */
+function naturalMenuHeight(menu: HTMLElement, drawn: number): number {
+  const px = (v: string) => parseFloat(v) || 0
+  const style = getComputedStyle(menu)
+  let height = px(style.paddingTop) + px(style.paddingBottom)
+  for (const child of Array.from(menu.children)) {
+    const row = child.classList.contains('menu-group') ? child.firstElementChild : child
+    if (!(row instanceof HTMLElement)) continue
+    const s = getComputedStyle(row)
+    height += row.getBoundingClientRect().height / drawn + px(s.marginTop) + px(s.marginBottom)
+  }
+  return height
+}
+
+/** The size the menu is drawn at: `chosen`, made smaller when its top level would not fit the menu's height. Measured again when the menu or window resizes. */
+export function useMenuFit(menu: React.RefObject<HTMLElement | null>, chosen: number, shown: boolean, rows: number): number {
+  const [fit, setFit] = useState<{ chosen: number; drawn: number } | null>(null)
+  const drawn = fit && fit.chosen === chosen ? fit.drawn : chosen
+  const drawnRef = useRef(drawn)
+  useEffect(() => {
+    drawnRef.current = drawn
+  })
+
+  useEffect(() => {
+    const el = menu.current
+    if (!el || !shown) return
+    const measure = () => {
+      const available = el.getBoundingClientRect().height
+      const natural = naturalMenuHeight(el, drawnRef.current)
+      const next = fitZoom(chosen, available, natural)
+      if (Math.abs(next - drawnRef.current) > 0.005) setFit({ chosen, drawn: next })
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [menu, chosen, shown, rows])
+
+  return drawn
+}
+
 // ---- Idle return: after a while without any key press, click, touch or scroll, the application goes back to its Home page.
 
 /** Ten minutes. */

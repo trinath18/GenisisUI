@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stepZoom, zoomDirection, ZOOM_STEPS } from './shellHooks'
+import { fitZoom, MENU_FIT_FLOOR, stepZoom, zoomDirection, ZOOM_STEPS } from './shellHooks'
 
 const key = (key: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; code: string }> = {}) => ({
   key,
@@ -29,5 +29,28 @@ describe('the panel zoom', () => {
     expect(stepZoom(1.75, 0)).toBe(1)
     expect(stepZoom(ZOOM_STEPS.at(-1)!, 1)).toBe(ZOOM_STEPS.at(-1))
     expect(stepZoom(ZOOM_STEPS[0], -1)).toBe(ZOOM_STEPS[0])
+  })
+})
+
+describe('the menu fit', () => {
+  it('keeps the chosen size when the menu fits', () => {
+    expect(fitZoom(1, 800, 600)).toBe(1)
+    expect(fitZoom(0.67, 800, 1000)).toBe(0.67)
+  })
+
+  it('draws the menu smaller when its list would not fit, as Ctrl - would', () => {
+    expect(fitZoom(1, 400, 800)).toBe(0.5)
+    expect(fitZoom(1.5, 600, 800)).toBe(0.75)
+    expect(fitZoom(0.67, 300, 500)).toBe(0.6)
+  })
+
+  it('stops at the floor and scrolls below it, but never draws larger than chosen', () => {
+    expect(fitZoom(1, 100, 800)).toBe(MENU_FIT_FLOOR)
+    expect(fitZoom(0.4, 100, 800)).toBe(0.4)
+  })
+
+  it('ignores a menu not yet laid out', () => {
+    expect(fitZoom(1.25, 0, 800)).toBe(1.25)
+    expect(fitZoom(1.25, 500, 0)).toBe(1.25)
   })
 })
