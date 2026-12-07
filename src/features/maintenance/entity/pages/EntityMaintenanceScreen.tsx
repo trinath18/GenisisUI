@@ -6,6 +6,7 @@ import { errorMessage } from '../../../../api/client'
 import { entityApi } from '../api/entityApi'
 import { formatMoney } from '../../../../lib/format'
 import { Button } from '../../../../components/Button'
+import { HospitalTab } from './HospitalTab'
 
 interface ProcedureRow {
   index: number
@@ -432,9 +433,10 @@ function LookUpTab() {
 const tabs: { id: string; label: string; body: () => ReactNode }[] = [
   { id: 'procedures', label: 'Procedures', body: () => <ProceduresTab /> },
   { id: 'look-up', label: 'Look Up Table', body: () => <LookUpTab /> },
+  { id: 'hospital', label: 'Hospital', body: () => <HospitalTab /> },
 ]
 
-/** Maintenance > Entity (legacy frmMMA, Malaysian Medical Association schedule). */
+/** Maintenance > Entity (legacy frmMMA, Malaysian Medical Association schedule; and the hospitals, so a new one can be created for a payor's panel). */
 export function EntityMaintenanceScreen() {
   const [params, setParams] = useSearchParams()
   const current = tabs.find((t) => t.id === params.get('tab')) ?? tabs[0]
