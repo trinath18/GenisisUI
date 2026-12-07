@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
 import { Button } from '../../components/Button'
+import { ListPanel } from '../../components/ListPanel'
+import type { GridColumn } from '../../components/DataGrid'
 
 
 interface CodeRow {
@@ -159,6 +161,33 @@ export function BenefitLimitTab() {
     </label>
   )
 
+  const columns: GridColumn<BenefitLimitRow>[] = [
+    { key: 'planCode', label: 'Plan', align: 'center' },
+    { key: 'healthCode', label: 'Health', align: 'center' },
+    { key: 'insuredCode', label: 'Insured', align: 'center' },
+    { key: 'suppStatus', label: 'Supp. Status', align: 'center', value: (r) => r.suppStatus ?? '' },
+    { key: 'effectiveDate', label: 'Effective', value: (r) => r.effectiveDate?.slice(0, 10) ?? '' },
+    { key: 'kidneyDialysisLimit', label: 'Kidney Dialysis', align: 'right', value: (r) => money(r.kidneyDialysisLimit), sortBy: (r) => r.kidneyDialysisLimit ?? 0 },
+    { key: 'cancerLimit', label: 'Cancer', align: 'right', value: (r) => money(r.cancerLimit), sortBy: (r) => r.cancerLimit ?? 0 },
+    { key: 'homeNursingLimit', label: 'Home Nursing', align: 'right', value: (r) => money(r.homeNursingLimit), sortBy: (r) => r.homeNursingLimit ?? 0 },
+    {
+      key: 'actions',
+      label: '',
+      sortable: false,
+      className: 'action-cell',
+      render: (r) => (
+        <>
+          <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>
+            Edit
+          </Button>
+          <Button variant="link" disabled={busy} onClick={() => window.confirm('Do you want to delete this record?') && (resetFeedback(), remove.mutate(r.index))}>
+            Delete
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <section>
       <form className="registration" onSubmit={onSave}>
@@ -197,51 +226,7 @@ export function BenefitLimitTab() {
 
       {search.isError && <p className="error">{errorMessage(search.error)}</p>}
       {search.data && (
-        <>
-          <p className="muted">Total records: {search.data.length}</p>
-          {search.data.length === 0 ? (
-            <p className="muted">Record not found</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="grid">
-                <thead>
-                  <tr>
-                    <th className="center">Plan</th>
-                    <th className="center">Health</th>
-                    <th className="center">Insured</th>
-                    <th className="center">Supp. Status</th>
-                    <th>Effective</th>
-                    <th className="num">Kidney Dialysis</th>
-                    <th className="num">Cancer</th>
-                    <th className="num">Home Nursing</th>
-                    <th className="action-cell" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {search.data.map((r) => (
-                    <tr key={r.index} className={editing === r.index ? 'selected' : undefined}>
-                      <td className="center">{r.planCode}</td>
-                      <td className="center">{r.healthCode}</td>
-                      <td className="center">{r.insuredCode}</td>
-                      <td className="center">{r.suppStatus}</td>
-                      <td>{r.effectiveDate?.slice(0, 10)}</td>
-                      <td className="num">{money(r.kidneyDialysisLimit)}</td>
-                      <td className="num">{money(r.cancerLimit)}</td>
-                      <td className="num">{money(r.homeNursingLimit)}</td>
-                      <td className="action-cell">
-                        <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>Edit</Button>
-                        <Button variant="link" disabled={busy}
-                          onClick={() => window.confirm('Do you want to delete this record?') && (resetFeedback(), remove.mutate(r.index))}>
-                          Delete
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+        <ListPanel title="Benefit Limits" columns={columns} rows={search.data} rowKey={(r) => String(r.index)} selectedKey={editing === null ? null : String(editing)} />
       )}
     </section>
   )
@@ -316,6 +301,29 @@ export function MgmtFeeTab() {
     setFee(r.fee?.toString() ?? '')
   }
 
+  const columns: GridColumn<MgmtFeeRow>[] = [
+    { key: 'planCode', label: 'Plan', align: 'center' },
+    { key: 'healthCode', label: 'Health', align: 'center' },
+    { key: 'insuredCode', label: 'Insured', align: 'center' },
+    { key: 'fee', label: 'Mgmt. Fee', align: 'right', value: (r) => money(r.fee), sortBy: (r) => r.fee ?? 0 },
+    {
+      key: 'actions',
+      label: '',
+      sortable: false,
+      className: 'action-cell',
+      render: (r) => (
+        <>
+          <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>
+            Edit
+          </Button>
+          <Button variant="link" disabled={busy} onClick={() => window.confirm('Do you want to delete this record?') && (resetFeedback(), remove.mutate(r))}>
+            Delete
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <section>
       <form className="registration" onSubmit={onSave}>
@@ -341,43 +349,7 @@ export function MgmtFeeTab() {
 
       {search.isError && <p className="error">{errorMessage(search.error)}</p>}
       {search.data && (
-        <>
-          <p className="muted">Total records: {search.data.length}</p>
-          {search.data.length === 0 ? (
-            <p className="muted">Record not found</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="grid">
-                <thead>
-                  <tr>
-                    <th className="center">Plan</th>
-                    <th className="center">Health</th>
-                    <th className="center">Insured</th>
-                    <th className="num">Mgmt. Fee</th>
-                    <th className="action-cell" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {search.data.map((r) => (
-                    <tr key={rowKey(r)} className={editing === rowKey(r) ? 'selected' : undefined}>
-                      <td className="center">{r.planCode}</td>
-                      <td className="center">{r.healthCode}</td>
-                      <td className="center">{r.insuredCode}</td>
-                      <td className="num">{money(r.fee)}</td>
-                      <td className="action-cell">
-                        <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>Edit</Button>
-                        <Button variant="link" disabled={busy}
-                          onClick={() => window.confirm('Do you want to delete this record?') && (resetFeedback(), remove.mutate(r))}>
-                          Delete
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+        <ListPanel title="Case Mgmt. Fees" columns={columns} rows={search.data} rowKey={rowKey} selectedKey={editing} />
       )}
     </section>
   )

@@ -3,6 +3,9 @@ import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
 import { Button } from '../../components/Button'
+import { ListPanel } from '../../components/ListPanel'
+import type { ListSize } from '../../lib/listPanel'
+import type { GridColumn } from '../../components/DataGrid'
 
 
 interface NoteRow {
@@ -28,13 +31,14 @@ export function SpecialNoteTab() {
   const [filter, setFilter] = useState<{ planCode: string; groupCompany: string; n: number } | null>(null)
   const [done, setDone] = useState<string | null>(null)
 
+  const [size, setSize] = useState<ListSize>(500)
   const search = useQuery({
-    queryKey: ['special-notes', filter],
+    queryKey: ['special-notes', filter, size],
     enabled: filter !== null,
     queryFn: async () =>
       (
         await api.get<SearchResult>('/api/maintenance/special-notes', {
-          params: { planCode: filter?.planCode || undefined, groupCompany: filter?.groupCompany || undefined },
+          params: { planCode: filter?.planCode || undefined, groupCompany: filter?.groupCompany || undefined, max: size },
         })
       ).data,
   })
@@ -78,6 +82,41 @@ export function SpecialNoteTab() {
     setFilter((f) => ({ planCode: planCode.trim(), groupCompany: groupCompany.trim(), n: (f?.n ?? 0) + 1 }))
   }
 
+  const columns: GridColumn<NoteRow>[] = [
+    { key: 'planCode', label: 'Plan Code', align: 'center' },
+    { key: 'description', label: 'Description', value: (r) => r.description ?? '', className: 'wrap' },
+    { key: 'groupCompany', label: 'Group Company', value: (r) => r.groupCompany ?? '', className: 'wrap' },
+    { key: 'note', label: 'Special Note', value: (r) => r.note ?? '', className: 'wrap' },
+    {
+      key: 'actions',
+      label: '',
+      sortable: false,
+      className: 'action-cell',
+      render: (r) => (
+        <>
+          <Button
+            variant="link"
+            disabled={busy}
+            onClick={() => {
+              resetFeedback()
+              setEditing(r)
+              setNote(r.note ?? '')
+            }}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            disabled={busy || !r.note}
+            onClick={() => window.confirm(`Do you want to clear the special note of plan ${r.planCode}?`) && (resetFeedback(), remove.mutate(r))}
+          >
+            Clear note
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <section>
       <form className="registration" onSubmit={onSave}>
@@ -119,53 +158,17 @@ export function SpecialNoteTab() {
 
       {search.isError && <p className="error">{errorMessage(search.error)}</p>}
       {search.data && (
-        <>
-          <p className="muted">
-            Total records: {search.data.rows.length}
-            {search.data.truncated && ` (first ${search.data.limit} shown; narrow the search)`}
-          </p>
-          {search.data.rows.length === 0 ? (
-            <p className="muted">Record not found</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="grid">
-                <thead>
-                  <tr>
-                    <th className="center">Plan Code</th>
-                    <th>Description</th>
-                    <th>Group Company</th>
-                    <th>Special Note</th>
-                    <th className="action-cell" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {search.data.rows.map((r) => (
-                    <tr key={r.index} className={editing?.index === r.index ? 'selected' : undefined}>
-                      <td className="center">{r.planCode}</td>
-                      <td className="wrap">{r.description}</td>
-                      <td className="wrap">{r.groupCompany}</td>
-                      <td className="wrap">{r.note}</td>
-                      <td className="action-cell">
-                        <Button variant="link"
-                          disabled={busy}
-                          onClick={() => { resetFeedback(); setEditing(r); setNote(r.note ?? '') }}
-                        >
-                          Edit
-                        </Button>
-                        <Button variant="link"
-                          disabled={busy || !r.note}
-                          onClick={() => window.confirm(`Do you want to clear the special note of plan ${r.planCode}?`) && (resetFeedback(), remove.mutate(r))}
-                        >
-                          Clear note
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+        <ListPanel
+          title="Special Notes"
+          columns={columns}
+          rows={search.data.rows}
+          rowKey={(r) => String(r.index)}
+          truncated={search.data.truncated}
+          limit={search.data.limit}
+          size={{ value: size, onChange: setSize }}
+          exportAll={{ url: '/api/maintenance/special-notes', params: { planCode: filter?.planCode || undefined, groupCompany: filter?.groupCompany || undefined } }}
+          selectedKey={editing ? String(editing.index) : null}
+        />
       )}
     </section>
   )

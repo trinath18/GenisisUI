@@ -11,6 +11,18 @@ export function NotifyHost() {
         {s.notices.map((n) => (
           <div key={n.id} className={`toast ${n.kind}`} role={n.kind === 'error' ? 'alert' : 'status'}>
             <span>{n.text}</span>
+            {n.action && (
+              <button
+                type="button"
+                className="toast-action"
+                onClick={() => {
+                  dismissNotice(n.id)
+                  n.action!.run()
+                }}
+              >
+                {n.action.label}
+              </button>
+            )}
             <button type="button" onClick={() => dismissNotice(n.id)} aria-label="Dismiss">
               ✕
             </button>

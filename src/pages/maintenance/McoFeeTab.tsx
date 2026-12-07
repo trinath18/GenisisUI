@@ -3,6 +3,9 @@ import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
 import { Button } from '../../components/Button'
+import { ListPanel } from '../../components/ListPanel'
+import type { ListSize } from '../../lib/listPanel'
+import type { GridColumn } from '../../components/DataGrid'
 
 
 interface McoFeeRow {
@@ -49,8 +52,9 @@ export function McoFeeTab() {
     queryKey: ['code-list', 'health-types', 'options'],
     queryFn: async () => (await api.get<{ code: string; description: string | null }[]>('/api/maintenance/code-lists/health-types')).data,
   })
+  const [size, setSize] = useState<ListSize>(500)
   const search = useQuery({
-    queryKey: ['mco-fees', filter],
+    queryKey: ['mco-fees', filter, size],
     enabled: filter !== null,
     queryFn: async () =>
       (
@@ -59,6 +63,7 @@ export function McoFeeTab() {
             planCode: filter!.planCode || undefined,
             healthCode: filter!.healthCode || undefined,
             effectiveDate: filter!.effectiveDate || undefined,
+            max: size,
           },
         })
       ).data,
@@ -145,6 +150,42 @@ export function McoFeeTab() {
     </td>
   )
 
+  const fee = (key: 'adult' | 'child' | 'suppAdult' | 'suppChild', label: string): GridColumn<McoFeeRow> => ({
+    key,
+    label,
+    align: 'right',
+    value: (r) => money(r[key]),
+    sortBy: (r) => r[key] ?? 0,
+  })
+  const columns: GridColumn<McoFeeRow>[] = [
+    { key: 'healthCode', label: 'Health', align: 'center' },
+    { key: 'insuredCode', label: 'Insured', align: 'center' },
+    { key: 'planCode', label: 'Plan', align: 'center' },
+    { key: 'suppStatus', label: 'Status', align: 'center', value: (r) => r.suppStatus ?? '' },
+    fee('adult', 'Adult'),
+    fee('child', 'Child'),
+    fee('suppAdult', 'Supp. Adult'),
+    fee('suppChild', 'Supp. Child'),
+    { key: 'effectiveDate', label: 'Effective', value: (r) => r.effectiveDate?.slice(0, 10) ?? '' },
+    { key: 'coveredIdCharge', label: 'Cov. ID', align: 'center', value: (r) => r.coveredIdCharge ?? '' },
+    {
+      key: 'actions',
+      label: '',
+      sortable: false,
+      className: 'action-cell',
+      render: (r) => (
+        <>
+          <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>
+            Edit
+          </Button>
+          <Button variant="link" disabled={busy} onClick={() => window.confirm('Do you want to delete this record?') && (resetFeedback(), remove.mutate(r.index))}>
+            Delete
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <section>
       <form className="registration" onSubmit={onSave}>
@@ -226,58 +267,17 @@ export function McoFeeTab() {
 
       {search.isError && <p className="error">{errorMessage(search.error)}</p>}
       {search.data && (
-        <>
-          <p className="muted">
-            Total records: {search.data.rows.length}
-            {search.data.truncated && ` (first ${search.data.limit} shown, narrow the search)`}
-          </p>
-          {search.data.rows.length === 0 ? (
-            <p className="muted">Record not found</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="grid">
-                <thead>
-                  <tr>
-                    <th className="center">Health</th>
-                    <th className="center">Insured</th>
-                    <th className="center">Plan</th>
-                    <th className="center">Status</th>
-                    <th className="num">Adult</th>
-                    <th className="num">Child</th>
-                    <th className="num">Supp. Adult</th>
-                    <th className="num">Supp. Child</th>
-                    <th>Effective</th>
-                    <th className="center">Cov. ID</th>
-                    <th className="action-cell" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {search.data.rows.map((r) => (
-                    <tr key={r.index} className={editing?.index === r.index ? 'selected' : undefined}>
-                      <td className="center">{r.healthCode}</td>
-                      <td className="center">{r.insuredCode}</td>
-                      <td className="center">{r.planCode}</td>
-                      <td className="center">{r.suppStatus}</td>
-                      <td className="num">{money(r.adult)}</td>
-                      <td className="num">{money(r.child)}</td>
-                      <td className="num">{money(r.suppAdult)}</td>
-                      <td className="num">{money(r.suppChild)}</td>
-                      <td>{r.effectiveDate?.slice(0, 10)}</td>
-                      <td className="center">{r.coveredIdCharge}</td>
-                      <td className="action-cell">
-                        <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>Edit</Button>
-                        <Button variant="link" disabled={busy}
-                          onClick={() => window.confirm('Do you want to delete this record?') && (resetFeedback(), remove.mutate(r.index))}>
-                          Delete
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+        <ListPanel
+          title="MCO Fees"
+          columns={columns}
+          rows={search.data.rows}
+          rowKey={(r) => String(r.index)}
+          truncated={search.data.truncated}
+          limit={search.data.limit}
+          size={{ value: size, onChange: setSize }}
+          exportAll={{ url, params: { planCode: filter?.planCode || undefined, healthCode: filter?.healthCode || undefined, effectiveDate: filter?.effectiveDate || undefined } }}
+          selectedKey={editing ? String(editing.index) : null}
+        />
       )}
     </section>
   )

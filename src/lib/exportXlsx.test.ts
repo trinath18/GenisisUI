@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildXlsx, columnName, crc32, numberOf, sheetName, xlsxParts } from './exportXlsx'
+import { buildXlsx, columnName, crc32, numberOf, sheetName, xlsxParts, zipDeflated, buildXlsxCompressed } from './exportXlsx'
 
 /** Reads the stored entries of a zip (what buildXlsx writes) back into their text, checking each CRC. */
 function unzip(bytes: Uint8Array): Record<string, string> {
@@ -70,5 +70,46 @@ describe('the Excel export', () => {
     expect(sheet).toContain('<row r="7"><c r="A7" t="inlineStr" s="2"><is><t xml:space="preserve">Summary</t></is></c></row>')
     // A text value in an amount column stays text.
     expect(sheet).toContain('<c r="B9" t="inlineStr"><is><t xml:space="preserve">Medix</t></is></c>')
+  })
+})
+
+describe('zipDeflated', () => {
+  it('compresses each part and the stream inflates back to the text', async () => {
+    const text = '<row>12345</row>'.repeat(5000)
+    const zip = await zipDeflated({ 'xl/sheet1.xml': text })
+    const view = new DataView(zip.buffer)
+    expect(view.getUint32(0, true)).toBe(0x04034b50)
+    expect(view.getUint16(8, true)).toBe(8) // deflate
+    const packedSize = view.getUint32(18, true)
+    expect(view.getUint32(22, true)).toBe(text.length)
+    expect(packedSize).toBeLessThan(text.length / 10)
+    const nameLength = view.getUint16(26, true)
+    const packed = zip.slice(30 + nameLength, 30 + nameLength + packedSize)
+    const inflated = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
+    expect(inflated).toBe(text)
+    expect(view.getUint32(14, true)).toBe(crc32(new TextEncoder().encode(text)))
+  })
+})
+
+describe('buildXlsxCompressed', () => {
+  it('holds the same parts as the stored workbook, each one deflated', async () => {
+    const blocks = [{ columns: [{ label: 'Code' }, { label: 'Amount', numeric: true }], rows: Array.from({ length: 300 }, (_, i) => [`P${i}`, i * 1.5]) }]
+    const zip = await buildXlsxCompressed('Premiums', blocks)
+    const parts = xlsxParts('Premiums', blocks)
+    const view = new DataView(zip.buffer)
+    const found: Record<string, string> = {}
+    let at = 0
+    while (view.getUint32(at, true) === 0x04034b50) {
+      const method = view.getUint16(at + 8, true)
+      const packedSize = view.getUint32(at + 18, true)
+      const nameLength = view.getUint16(at + 26, true)
+      const name = new TextDecoder().decode(zip.slice(at + 30, at + 30 + nameLength))
+      const data = zip.slice(at + 30 + nameLength, at + 30 + nameLength + packedSize)
+      found[name] =
+        method === 8 ? await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(data)
+      expect(view.getUint32(at + 14, true)).toBe(crc32(new TextEncoder().encode(found[name])))
+      at += 30 + nameLength + packedSize
+    }
+    expect(found).toEqual(parts)
   })
 })

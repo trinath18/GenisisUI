@@ -159,41 +159,46 @@ export function crc32(bytes: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0
 }
 
-/** A zip archive of the files, stored without compression (what an .xlsx needs at minimum). */
-export function zipStored(files: Record<string, string>): Uint8Array<ArrayBuffer> {
-  const encoder = new TextEncoder()
+interface ZipEntry {
+  name: Uint8Array
+  crc: number
+  size: number
+  /** The bytes as stored: the file itself, or its raw deflate stream. */
+  stored: Uint8Array
+  deflated: boolean
+}
+
+function zipOf(entries: ZipEntry[]): Uint8Array<ArrayBuffer> {
   const locals: Uint8Array[] = []
   const centrals: Uint8Array[] = []
   let offset = 0
-  for (const [path, text] of Object.entries(files)) {
-    const name = encoder.encode(path)
-    const data = encoder.encode(text)
-    const crc = crc32(data)
-    const local = new Uint8Array(30 + name.length + data.length)
+  for (const e of entries) {
+    const method = e.deflated ? 8 : 0
+    const local = new Uint8Array(30 + e.name.length + e.stored.length)
     const lv = new DataView(local.buffer)
     lv.setUint32(0, 0x04034b50, true)
     lv.setUint16(4, 20, true) // version needed
     lv.setUint16(6, 0x0800, true) // UTF-8 names
-    lv.setUint16(8, 0, true) // stored
-    lv.setUint32(14, crc, true)
-    lv.setUint32(18, data.length, true)
-    lv.setUint32(22, data.length, true)
-    lv.setUint16(26, name.length, true)
-    local.set(name, 30)
-    local.set(data, 30 + name.length)
-    const central = new Uint8Array(46 + name.length)
+    lv.setUint16(8, method, true)
+    lv.setUint32(14, e.crc, true)
+    lv.setUint32(18, e.stored.length, true)
+    lv.setUint32(22, e.size, true)
+    lv.setUint16(26, e.name.length, true)
+    local.set(e.name, 30)
+    local.set(e.stored, 30 + e.name.length)
+    const central = new Uint8Array(46 + e.name.length)
     const cv = new DataView(central.buffer)
     cv.setUint32(0, 0x02014b50, true)
     cv.setUint16(4, 20, true)
     cv.setUint16(6, 20, true)
     cv.setUint16(8, 0x0800, true)
-    cv.setUint16(10, 0, true)
-    cv.setUint32(16, crc, true)
-    cv.setUint32(20, data.length, true)
-    cv.setUint32(24, data.length, true)
-    cv.setUint16(28, name.length, true)
+    cv.setUint16(10, method, true)
+    cv.setUint32(16, e.crc, true)
+    cv.setUint32(20, e.stored.length, true)
+    cv.setUint32(24, e.size, true)
+    cv.setUint16(28, e.name.length, true)
     cv.setUint32(42, offset, true)
-    central.set(name, 46)
+    central.set(e.name, 46)
     locals.push(local)
     centrals.push(central)
     offset += local.length
@@ -215,7 +220,47 @@ export function zipStored(files: Record<string, string>): Uint8Array<ArrayBuffer
   return out
 }
 
+/** A zip archive of the files, stored without compression (what an .xlsx needs at minimum). */
+export function zipStored(files: Record<string, string>): Uint8Array<ArrayBuffer> {
+  const encoder = new TextEncoder()
+  return zipOf(
+    Object.entries(files).map(([path, text]) => {
+      const data = encoder.encode(text)
+      return { name: encoder.encode(path), crc: crc32(data), size: data.length, stored: data, deflated: false }
+    }),
+  )
+}
+
+/** The raw deflate stream of the bytes, or null where the browser has no CompressionStream('deflate-raw'). */
+async function deflateRaw(data: Uint8Array<ArrayBuffer>): Promise<Uint8Array | null> {
+  if (typeof CompressionStream === 'undefined') return null
+  try {
+    const stream = new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))
+    return new Uint8Array(await new Response(stream).arrayBuffer())
+  } catch {
+    return null
+  }
+}
+
+/** A compressed zip archive of the files (a big list's sheet shrinks about tenfold); stored where the browser cannot compress. */
+export async function zipDeflated(files: Record<string, string>): Promise<Uint8Array<ArrayBuffer>> {
+  const encoder = new TextEncoder()
+  const entries: ZipEntry[] = []
+  for (const [path, text] of Object.entries(files)) {
+    const data = encoder.encode(text)
+    const packed = await deflateRaw(data)
+    const deflated = packed !== null && packed.length < data.length
+    entries.push({ name: encoder.encode(path), crc: crc32(data), size: data.length, stored: deflated ? packed : data, deflated })
+  }
+  return zipOf(entries)
+}
+
 /** The .xlsx file of the lists. */
 export function buildXlsx(sheet: string, blocks: XlsxBlock[]): Uint8Array<ArrayBuffer> {
   return zipStored(xlsxParts(sheet, blocks))
+}
+
+/** The .xlsx file of the lists, compressed (Export all: big lists). */
+export function buildXlsxCompressed(sheet: string, blocks: XlsxBlock[]): Promise<Uint8Array<ArrayBuffer>> {
+  return zipDeflated(xlsxParts(sheet, blocks))
 }

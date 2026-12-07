@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
+import { compareCells } from '../lib/listPanel'
 
 export interface GridColumn<T> {
   key: string
@@ -11,6 +12,8 @@ export interface GridColumn<T> {
   sortBy?: (row: T) => string | number
   align?: 'left' | 'right' | 'center'
   sortable?: boolean
+  /** Extra class of the column's cells (`action-cell`, `wrap`). */
+  className?: string
 }
 
 interface Props<T> {
@@ -25,20 +28,35 @@ interface Props<T> {
   /** Adds a leading checkbox column with a select-all header (VB6 checkbox ListView). */
   check?: { checked: ReadonlySet<string>; onChange: (next: Set<string>) => void }
   tall?: boolean
+  /** The sort order, when the caller keeps it (so its export follows the list); otherwise the grid keeps its own. */
+  sort?: Sort
+  onSortChange?: (sort: Sort) => void
 }
 
 type Sort = { key: string; dir: 'asc' | 'desc' } | null
 
-const compare = (a: string | number, b: string | number) =>
-  typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' })
+const compare = compareCells
 
 const cellValue = <T extends object>(c: GridColumn<T>, row: T) =>
   c.value ? c.value(row) : ((row as Record<string, unknown>)[c.key] as string | number | null | undefined)
 const cellText = <T extends object>(c: GridColumn<T>, row: T) => String(cellValue(c, row) ?? '')
 
 /** Sortable, optionally selectable/checkable results table (replaces the VB6 ListView + ColumnClick sort). */
-export function DataGrid<T extends object>({ caption, columns, rows, rowKey, empty = 'No records found.', selectedKey, onSelect, check, tall }: Props<T>) {
-  const [sort, setSort] = useState<Sort>(null)
+export function DataGrid<T extends object>({
+  caption,
+  columns,
+  rows,
+  rowKey,
+  empty = 'No records found.',
+  selectedKey,
+  onSelect,
+  check,
+  tall,
+  sort: sortProp,
+  onSortChange,
+}: Props<T>) {
+  const [ownSort, setOwnSort] = useState<Sort>(null)
+  const sort = sortProp !== undefined ? sortProp : ownSort
   const allBox = useRef<HTMLInputElement>(null)
 
   const sorted = useMemo(() => {
@@ -54,7 +72,11 @@ export function DataGrid<T extends object>({ caption, columns, rows, rowKey, emp
     if (allBox.current) allBox.current.indeterminate = checkedCount > 0 && checkedCount < keys.length
   }, [checkedCount, keys.length])
 
-  const toggleSort = (key: string) => setSort((s) => (s?.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : null))
+  const toggleSort = (key: string) => {
+    const next: Sort = sort?.key !== key ? { key, dir: 'asc' } : sort.dir === 'asc' ? { key, dir: 'desc' } : null
+    setOwnSort(next)
+    onSortChange?.(next)
+  }
   const toggleRow = (key: string) => {
     if (!check) return
     const next = new Set(check.checked)
@@ -70,7 +92,7 @@ export function DataGrid<T extends object>({ caption, columns, rows, rowKey, emp
     }
   }
 
-  const cls = (c: GridColumn<T>) => (c.align === 'right' ? 'num' : c.align === 'center' ? 'center' : undefined)
+  const cls = (c: GridColumn<T>) => [c.align === 'right' ? 'num' : c.align === 'center' ? 'center' : '', c.className ?? ''].join(' ').trim() || undefined
   const span = columns.length + (check ? 1 : 0)
 
   return (

@@ -11,10 +11,12 @@ interface ExportMenuProps {
   spec: () => ExportSpec | string
   disabled?: boolean
   label?: string
+  /** A second group, "All matching rows": exported in the background (lists that show only part of the search). */
+  allRows?: { heading: string; hint: string; onChoose: (format: ExportFormat) => void }
 }
 
 /** The Export button: a small menu of Excel, PDF and CSV; the list is built when a format is chosen. */
-export function ExportMenu({ spec, disabled, label = 'Export' }: ExportMenuProps) {
+export function ExportMenu({ spec, disabled, label = 'Export', allRows }: ExportMenuProps) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<ExportFormat | null>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -61,12 +63,32 @@ export function ExportMenu({ spec, disabled, label = 'Export' }: ExportMenuProps
       </button>
       {open && (
         <div className="export-menu-list" role="menu" aria-label={`${label} as`}>
+          {allRows && <div className="export-menu-head">Rows on screen</div>}
           {exportFormats.map((f) => (
             <button key={f.id} type="button" role="menuitem" onClick={() => choose(f.id)}>
               <span className="export-format">{f.label}</span>
               <span className="export-hint">{f.hint}</span>
             </button>
           ))}
+          {allRows && (
+            <>
+              <div className="export-menu-head">{allRows.heading}</div>
+              {exportFormats.map((f) => (
+                <button
+                  key={`all-${f.id}`}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false)
+                    allRows.onChoose(f.id)
+                  }}
+                >
+                  <span className="export-format">{f.label}</span>
+                  <span className="export-hint">{f.id === 'pdf' ? allRows.hint.replace('In the background', 'Up to 5,000 rows') : allRows.hint}</span>
+                </button>
+              ))}
+            </>
+          )}
         </div>
       )}
     </div>

@@ -4,6 +4,12 @@ export interface Notice {
   id: number
   kind: NoticeKind
   text: string
+  /** A button on the notice (Retry), which also dismisses it. */
+  action?: NoticeAction
+}
+export interface NoticeAction {
+  label: string
+  run: () => void
 }
 export interface PendingConfirm {
   text: string
@@ -31,11 +37,11 @@ export function dismissNotice(id: number) {
 }
 
 /** Toast notification (replaces the desktop's MsgBox pop-ups). */
-export function notify(text: string, kind: NoticeKind = 'warn') {
+export function notify(text: string, kind: NoticeKind = 'warn', action?: NoticeAction) {
   const id = seq++
-  state = { ...state, notices: [...state.notices, { id, kind, text }] }
+  state = { ...state, notices: [...state.notices, { id, kind, text, action }] }
   emit()
-  window.setTimeout(() => dismissNotice(id), kind === 'error' ? 9000 : 6000)
+  window.setTimeout(() => dismissNotice(id), action ? 20000 : kind === 'error' ? 9000 : 6000)
 }
 
 export const say = (messages: string[]) => messages.forEach((m) => notify(m))

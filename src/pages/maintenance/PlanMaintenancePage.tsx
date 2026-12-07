@@ -3,6 +3,9 @@ import type { FormEvent, ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
 import { Button } from '../../components/Button'
+import { ListPanel } from '../../components/ListPanel'
+import type { ListSize } from '../../lib/listPanel'
+import type { GridColumn } from '../../components/DataGrid'
 
 
 interface Option {
@@ -104,10 +107,11 @@ export function PlanMaintenancePage() {
     queryKey: ['client-plans', form.payorCode ?? ''],
     queryFn: async () => (await api.get<string[]>('/api/maintenance/plans/client-plans', { params: { payorCode: form.payorCode } })).data,
   })
+  const [size, setSize] = useState<ListSize>(500)
   const search = useQuery({
-    queryKey: ['plans', filter],
+    queryKey: ['plans', filter, size],
     enabled: filter !== null,
-    queryFn: async () => (await api.get<SearchResult>('/api/maintenance/plans', { params: filter })).data,
+    queryFn: async () => (await api.get<SearchResult>('/api/maintenance/plans', { params: { ...filter, max: size } })).data,
   })
 
   const isN = form.healthCode === 'N'
@@ -213,6 +217,43 @@ export function PlanMaintenancePage() {
       ))}
     </select>
   )
+
+  const columns: GridColumn<PlanRow>[] = [
+    { key: 'healthCode', label: 'Health', align: 'center' },
+    { key: 'code', label: 'Plan' },
+    { key: 'description', label: 'Description', value: (r) => r.description ?? '', className: 'wrap' },
+    { key: 'payorCode', label: 'Payor', value: (r) => r.payorCode ?? '' },
+    { key: 'groupCompany', label: 'Group Company', value: (r) => r.groupCompany ?? '', className: 'wrap' },
+    { key: 'productCategory', label: 'Prod. Cat.', value: (r) => r.productCategory ?? '', align: 'center' },
+    { key: 'effectiveDate', label: 'Effective', value: (r) => r.effectiveDate?.slice(0, 10) ?? '' },
+    {
+      key: 'indicators',
+      label: 'Ann / Prm / MCO',
+      align: 'center',
+      value: (r) => `${r.annualLimitInd ?? '-'} / ${r.premiumInd ?? '-'} / ${r.mcoInd ?? '-'}`,
+    },
+    { key: 'clientPlan', label: 'Client Plan', value: (r) => r.clientPlan ?? '' },
+    {
+      key: 'actions',
+      label: '',
+      sortable: false,
+      className: 'action-cell',
+      render: (r) => (
+        <>
+          <Button variant="link" disabled={save.isPending || remove.isPending} onClick={() => onEdit(r)}>
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            disabled={remove.isPending || save.isPending}
+            onClick={() => window.confirm(`Do you want to delete plan ${r.code}?`) && remove.mutate(r.index)}
+          >
+            Delete
+          </Button>
+        </>
+      ),
+    },
+  ]
 
   return (
     <section className="registration">
@@ -332,60 +373,17 @@ export function PlanMaintenancePage() {
       {search.isError && <p className="error">{errorMessage(search.error)}</p>}
       {remove.isError && <p className="error">{errorMessage(remove.error)}</p>}
       {search.data && (
-        <>
-          <p className="muted">
-            {search.data.rows.length === 0 ? 'Record not found' : `${search.data.rows.length} record(s)`}
-            {search.data.truncated && ` (showing the latest ${search.data.limit}; narrow the search to see more)`}
-          </p>
-          <div className="table-wrap">
-            <table className="grid plan-results">
-              <thead>
-                <tr>
-                  <th className="center">Health</th>
-                  <th>Plan</th>
-                  <th>Description</th>
-                  <th>Payor</th>
-                  <th>Group Company</th>
-                  <th className="center">Prod. Cat.</th>
-                  <th>Effective</th>
-                  <th className="center" title="Annual Limit / Premium / MCO indicators">
-                    Ann / Prm / MCO
-                  </th>
-                  <th>Client Plan</th>
-                  <th className="action-cell" />
-                </tr>
-              </thead>
-              <tbody>
-                {search.data.rows.map((r) => (
-                  <tr key={r.index} className={editing?.index === r.index ? 'selected' : ''}>
-                    <td className="center">{r.healthCode}</td>
-                    <td>{r.code}</td>
-                    <td className="wrap">{r.description}</td>
-                    <td>{r.payorCode}</td>
-                    <td className="wrap">{r.groupCompany}</td>
-                    <td className="center">{r.productCategory}</td>
-                    <td>{r.effectiveDate?.slice(0, 10)}</td>
-                    <td className="center">
-                      {r.annualLimitInd ?? '-'} / {r.premiumInd ?? '-'} / {r.mcoInd ?? '-'}
-                    </td>
-                    <td>{r.clientPlan}</td>
-                    <td className="action-cell">
-                      <Button variant="link" disabled={save.isPending || remove.isPending} onClick={() => onEdit(r)}>
-                        Edit
-                      </Button>
-                      <Button variant="link"
-                        disabled={remove.isPending || save.isPending}
-                        onClick={() => window.confirm(`Do you want to delete plan ${r.code}?`) && remove.mutate(r.index)}
-                      >
-                        Delete
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <ListPanel
+          title="Plans"
+          columns={columns}
+          rows={search.data.rows}
+          rowKey={(r) => String(r.index)}
+          truncated={search.data.truncated}
+          limit={search.data.limit}
+          size={{ value: size, onChange: setSize }}
+          exportAll={{ url: '/api/maintenance/plans', params: filter ?? undefined }}
+          selectedKey={editing ? String(editing.index) : null}
+        />
       )}
     </section>
   )

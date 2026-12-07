@@ -3,6 +3,9 @@ import type { FormEvent, ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "../../api/client";
 import { Button } from '../../components/Button'
+import { ListPanel } from '../../components/ListPanel'
+import type { ListSize } from '../../lib/listPanel'
+import type { GridColumn } from '../../components/DataGrid'
 
 
 interface Option {
@@ -76,13 +79,14 @@ export function AnnualLimitPage() {
       (await api.get<Option[]>("/api/maintenance/annual-limits/insured-types"))
         .data,
   });
+  const [size, setSize] = useState<ListSize>(500);
   const search = useQuery({
-    queryKey: ["annual-limits", filter],
+    queryKey: ["annual-limits", filter, size],
     enabled: filter !== null,
     queryFn: async () =>
       (
         await api.get<SearchResult>("/api/maintenance/annual-limits", {
-          params: filter,
+          params: { ...filter, max: size },
         })
       ).data,
   });
@@ -179,6 +183,44 @@ export function AnnualLimitPage() {
       version: s(r.version),
     });
   };
+
+  const columns: GridColumn<AnnualLimitRow>[] = [
+    { key: "healthCode", label: "Health", value: (r) => r.healthCode ?? "" },
+    { key: "planCode", label: "Plan", value: (r) => r.planCode ?? "" },
+    { key: "insuredCode", label: "Insured", value: (r) => r.insuredCode ?? "" },
+    { key: "payorCode", label: "Payor", value: (r) => r.payorCode ?? "" },
+    { key: "groupCompany", label: "Group Company", value: (r) => r.groupCompany ?? "" },
+    { key: "annualLimit", label: "Annual", align: "right", value: (r) => money(r.annualLimit), sortBy: (r) => r.annualLimit ?? 0 },
+    { key: "lifetimeLimit", label: "Life Time", align: "right", value: (r) => money(r.lifetimeLimit), sortBy: (r) => r.lifetimeLimit ?? 0 },
+    { key: "suppLimitStatus", label: "Status", value: (r) => r.suppLimitStatus ?? "" },
+    { key: "suppLimit", label: "Supp", align: "right", value: (r) => money(r.suppLimit), sortBy: (r) => r.suppLimit ?? 0 },
+    { key: "suppLifetimeLimit", label: "Supp Life Time", align: "right", value: (r) => money(r.suppLifetimeLimit), sortBy: (r) => r.suppLifetimeLimit ?? 0 },
+    { key: "effectiveDate", label: "Effective", value: (r) => r.effectiveDate?.slice(0, 10) ?? "" },
+    { key: "version", label: "Ver.", value: (r) => r.version ?? "" },
+    {
+      key: "actions",
+      label: "",
+      sortable: false,
+      className: "action-cell",
+      render: (r) => (
+        <>
+          <Button variant="link" disabled={save.isPending} onClick={() => onEdit(r)}>
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            disabled={remove.isPending}
+            onClick={() => {
+              resetFeedback();
+              if (window.confirm(`Do you want to delete the annual limit for plan ${r.planCode}?`)) remove.mutate(r.index);
+            }}
+          >
+            Delete
+          </Button>
+        </>
+      ),
+    },
+  ];
 
   return (
     <section>
@@ -306,76 +348,17 @@ export function AnnualLimitPage() {
       {search.isError && <p className="error">{errorMessage(search.error)}</p>}
       {remove.isError && <p className="error">{errorMessage(remove.error)}</p>}
       {search.data && (
-        <>
-          <p className="muted">
-            {search.data.rows.length === 0
-              ? "Record not found"
-              : `${search.data.rows.length} record(s)`}
-            {search.data.truncated &&
-              ` (showing the latest ${search.data.limit}; narrow the search to see more)`}
-          </p>
-          <div className="table-wrap">
-            <table className="grid">
-              <thead>
-                <tr>
-                  <th>Health</th>
-                  <th>Plan</th>
-                  <th>Insured</th>
-                  <th>Payor</th>
-                  <th>Group Company</th>
-                  <th className="num">Annual</th>
-                  <th className="num">Life Time</th>
-                  <th>Status</th>
-                  <th className="num">Supp</th>
-                  <th className="num">Supp Life Time</th>
-                  <th>Effective</th>
-                  <th>Ver.</th>
-                  <th className="action-cell" />
-                </tr>
-              </thead>
-              <tbody>
-                {search.data.rows.map((r) => (
-                  <tr key={r.index}>
-                    <td>{r.healthCode}</td>
-                    <td>{r.planCode}</td>
-                    <td>{r.insuredCode}</td>
-                    <td>{r.payorCode}</td>
-                    <td>{r.groupCompany}</td>
-                    <td className="num">{money(r.annualLimit)}</td>
-                    <td className="num">{money(r.lifetimeLimit)}</td>
-                    <td>{r.suppLimitStatus}</td>
-                    <td className="num">{money(r.suppLimit)}</td>
-                    <td className="num">{money(r.suppLifetimeLimit)}</td>
-                    <td>{r.effectiveDate?.slice(0, 10)}</td>
-                    <td>{r.version}</td>
-                    <td className="action-cell">
-                      <Button variant="link"
-                        disabled={save.isPending}
-                        onClick={() => onEdit(r)}
-                      >
-                        Edit
-                      </Button>{" "}
-                      <Button variant="link"
-                        disabled={remove.isPending}
-                        onClick={() => {
-                          resetFeedback();
-                          if (
-                            window.confirm(
-                              `Do you want to delete the annual limit for plan ${r.planCode}?`,
-                            )
-                          )
-                            remove.mutate(r.index);
-                        }}
-                      >
-                        Delete
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <ListPanel
+          title="Annual Limits"
+          columns={columns}
+          rows={search.data.rows}
+          rowKey={(r) => String(r.index)}
+          truncated={search.data.truncated}
+          limit={search.data.limit}
+          size={{ value: size, onChange: setSize }}
+          exportAll={{ url: '/api/maintenance/annual-limits', params: filter ?? undefined }}
+          selectedKey={editing === null ? null : String(editing)}
+        />
       )}
     </section>
   );

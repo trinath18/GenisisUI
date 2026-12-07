@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
 import { Button } from '../../components/Button'
+import { ListPanel } from '../../components/ListPanel'
+import type { GridColumn } from '../../components/DataGrid'
 
 
 interface CodeRow {
@@ -86,6 +88,31 @@ export function CodeListTab({ list, codeLabel, descriptionLabel, codeLength, des
     setFilter((f) => ({ code: code.trim(), n: (f?.n ?? 0) + 1 }))
   }
 
+  const columns: GridColumn<CodeRow>[] = [
+    { key: 'code', label: codeLabel, align: 'center' },
+    { key: 'description', label: descriptionLabel, value: (r) => r.description ?? '', className: 'wrap' },
+    {
+      key: 'actions',
+      label: '',
+      sortable: false,
+      className: 'action-cell',
+      render: (r) => (
+        <>
+          <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            disabled={busy}
+            onClick={() => window.confirm('Do you want to delete this record?') && (resetFeedback(), remove.mutate(r.code))}
+          >
+            Delete
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <section>
       <form className="registration" onSubmit={onSave}>
@@ -128,43 +155,13 @@ export function CodeListTab({ list, codeLabel, descriptionLabel, codeLength, des
 
       {search.isError && <p className="error">{errorMessage(search.error)}</p>}
       {search.data && (
-        <>
-          <p className="muted">Total records: {search.data.length}</p>
-          {search.data.length === 0 ? (
-            <p className="muted">Record not found</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="grid">
-                <thead>
-                  <tr>
-                    <th className="center">{codeLabel}</th>
-                    <th>{descriptionLabel}</th>
-                    <th className="action-cell" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {search.data.map((r) => (
-                    <tr key={r.code} className={editing === r.code ? 'selected' : undefined}>
-                      <td className="center">{r.code}</td>
-                      <td className="wrap">{r.description}</td>
-                      <td className="action-cell">
-                        <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>
-                          Edit
-                        </Button>
-                        <Button variant="link"
-                          disabled={busy}
-                          onClick={() => window.confirm('Do you want to delete this record?') && (resetFeedback(), remove.mutate(r.code))}
-                        >
-                          Delete
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+        <ListPanel
+          title={codeLabel}
+          columns={columns}
+          rows={search.data}
+          rowKey={(r) => r.code}
+          selectedKey={editing}
+        />
       )}
     </section>
   )

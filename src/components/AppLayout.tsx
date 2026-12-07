@@ -1,3 +1,4 @@
+import { ExportJobs } from './ExportJobs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { createRoutesFromChildren, matchRoutes, Navigate, NavLink, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -234,6 +235,7 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
           <Icon name="home" />
           <span>Home</span>
         </NavLink>
+        <ExportJobs />
         <ThemeSwitcher />
         <span className="appbar-user">{session?.user.userName}</span>
         <button type="button" className="appbar-help" onClick={() => setHelpOpen(true)} title="Help (F1)" aria-haspopup="dialog">
