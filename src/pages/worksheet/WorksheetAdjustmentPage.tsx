@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { WorksheetEnquiryPage } from './WorksheetEnquiryPage'
 
 /**
@@ -5,5 +6,7 @@ import { WorksheetEnquiryPage } from './WorksheetEnquiryPage'
  * of the version on show. Approve, credit / debit notes and the letters are not migrated yet.
  */
 export function WorksheetAdjustmentPage() {
-  return <WorksheetEnquiryPage adjust />
+  // A link with another case or version (Membership Enquiry's WS tab) opens it afresh, though the screen is kept open in its tab.
+  const [params] = useSearchParams()
+  return <WorksheetEnquiryPage key={`${params.get('cas') ?? ''}|${params.get('version') ?? ''}`} adjust />
 }

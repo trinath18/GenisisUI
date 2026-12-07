@@ -2,7 +2,8 @@
 // number (or the search dialog), edit the same fields as registration, run the progress /
 // repudiation / GL actions and browse the LG, Worksheet, Forms and Policy Wording tabs.
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
 import { api, errorMessage } from '../../api/client'
@@ -59,6 +60,9 @@ export function CaseAdjustmentPage() {
   const [docBusy, setDocBusy] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [glOpen, setGlOpen] = useState(false)
+  // A link with ?cas= (Membership Enquiry's case tabs) loads that case, also into the screen already open in its tab.
+  const [params] = useSearchParams()
+  const linkCas = params.get('cas')?.trim() ?? ''
 
   const pendingReasons = useQuery({
     queryKey: ['case-adj', 'pending-reasons'],
@@ -183,6 +187,16 @@ export function CaseAdjustmentPage() {
       setBusy(false)
     }
   }
+
+  const linked = useRef('')
+  useEffect(() => {
+    // Each link loads once (React runs this twice in development).
+    if (!linkCas || linked.current === linkCas) return
+    linked.current = linkCas
+    void load(linkCas).then(() => set('txtCaseNo')(linkCas))
+    // Only a new link loads a case: load and set change on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkCas])
 
   const request = () => ({
     ...baseRequest(),

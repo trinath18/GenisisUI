@@ -45,7 +45,7 @@ export function WorksheetEnquiryPage({ adjust = false }: { adjust?: boolean }) {
   const [claimType, setClaimType] = useState('B')
   const [tab, setTab] = useState(0)
   const [searching, setSearching] = useState(false)
-  const [request, setRequest] = useState<Request | null>(first ? { cas: first, version: '', claimType: 'B' } : null)
+  const [request, setRequest] = useState<Request | null>(first ? { cas: first, version: params.get('version')?.trim() ?? '', claimType: 'B' } : null)
   const [problem, setProblem] = useState('')
 
   const enquiry = useQuery({

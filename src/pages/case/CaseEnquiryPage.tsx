@@ -9,6 +9,7 @@ import { FieldGrid } from '../../components/FieldGrid'
 import type { Field } from '../../components/FieldGrid'
 import { formatMoney, formatValue } from '../../lib/format'
 import type { Row } from '../../lib/format'
+import { patientValue } from './caseEnquiryRules'
 
 type SearchBy = 'number' | 'member' | 'patient' | 'ic' | 'policy'
 
@@ -65,15 +66,15 @@ const detailFields: Field[] = [
   { label: 'VIP', key: 'VIPInd' },
   { label: 'Membership No', key: 'MBMNumber' },
   { label: 'Member', key: 'MBMName' },
-  { label: 'Patient', key: 'MBMCName' },
+  { label: 'Patient', value: (r) => patientValue(r, 'MBMCName', 'MBMName') },
   { label: 'Cover ID', key: 'MBMPatientCovID' },
-  { label: 'Patient DOB', key: 'MBMCDOB' },
+  { label: 'Patient DOB', value: (r) => patientValue(r, 'MBMCDOB', 'MBMDOB') },
   { label: 'IC/BC/PP', key: 'MBMIcBcPp' },
   { label: 'Policy No', key: 'MBMPolicyNo' },
   { label: 'Insurer', key: 'INSCode' },
   { label: 'Payor', key: 'PAYCode' },
   { label: 'Plan', value: (r) => text(r, 'PLNCode') + (r.ProductName ? ` - ${formatValue(r.ProductName)}` : '') },
-  { label: 'Patient Plan', key: 'MBMCPLNCode' },
+  { label: 'Patient Plan', value: (r) => patientValue(r, 'MBMCPLNCode', 'PLNCode') },
   { label: 'Health Type', key: 'HLTCode' },
   { label: 'Member Status', value: (r) => text(r, 'MBMStatus') + (r.MBMDataStatus ? ` (data: ${formatValue(r.MBMDataStatus)})` : '') },
   { label: 'Payor Eff / Exp', value: (r) => `${formatValue(r.MBMPayorEffDate)} - ${formatValue(r.MBMPayorExpDate)}` },
