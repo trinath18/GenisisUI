@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { containsRoute, menuSections, menuTrail, visibleMenu } from './menu'
+import { anyGroupOpen, containsRoute, menuButtonStep, menuSections, menuTrail, visibleMenu } from './menu'
 import type { MenuNode, MenuSection } from './menu'
 
 const sections: MenuSection[] = [
@@ -57,5 +57,26 @@ describe('the menu trail', () => {
     expect(menuTrail('/membership/enquiry', menuSections)).toEqual(['Membership', 'Enquiry'])
     expect(menuTrail('/maintenance/security/department', menuSections)).toEqual(['Maintenance', 'Security', 'Department'])
     expect(menuTrail('/nowhere', menuSections)).toBeNull()
+  })
+})
+
+describe('the menu button (three lines)', () => {
+  const tree: MenuNode[] = [
+    { kind: 'group', label: 'Case', children: [{ kind: 'link', label: 'Enquiry', to: '/case/enquiry' }] },
+    { kind: 'group', label: 'Maintenance', children: [{ kind: 'link', label: 'Plan', to: '/maintenance/plan' }] },
+  ]
+
+  it('sees a group open when the user opened it or it holds the page shown', () => {
+    expect(anyGroupOpen(tree, {}, '/home')).toBe(false)
+    expect(anyGroupOpen(tree, { Case: true }, '/home')).toBe(true)
+    expect(anyGroupOpen(tree, {}, '/maintenance/plan')).toBe(true)
+    expect(anyGroupOpen(tree, { Maintenance: false }, '/maintenance/plan')).toBe(false)
+  })
+
+  it('closes the groups first, then hides the menu, then shows it again', () => {
+    expect(menuButtonStep(true, true)).toBe('collapse')
+    expect(menuButtonStep(true, false)).toBe('hide')
+    expect(menuButtonStep(false, false)).toBe('show')
+    expect(menuButtonStep(false, true)).toBe('show')
   })
 })

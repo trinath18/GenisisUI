@@ -9,7 +9,7 @@ import { Icon } from './icons'
 import { ErrorBoundary } from './ErrorBoundary'
 import { HelpPanel } from './HelpPanel'
 import { NotifyHost } from './notify'
-import { containsRoute, menuSections, menuTrail, visibleMenu } from './menu'
+import { anyGroupOpen, containsRoute, menuButtonLabel, menuButtonStep, menuSections, menuTrail, visibleMenu } from './menu'
 import type { MenuNode } from './menu'
 import { closeTab, HOME_PATH, MAIN_MENU_PATH, openTab, tabTitle } from './pageTabs'
 import type { PageTab } from './pageTabs'
@@ -137,11 +137,25 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
   const menuShown = !onHome && (narrow ? drawerOpen : !state.hidden)
   // The menu is drawn at its chosen size, or smaller when its list would not fit the window's height (a short window or a large browser zoom).
   const menuZoom = useMenuFit(menuRef, zoom.menu, menuShown, tree.length)
-  const toggleMenu = () => (narrow ? setDrawerOpen(!drawerOpen) : save({ ...state, hidden: !state.hidden }))
+  // The three lines: close every open group first (just the Main Menu), then hide the menu; shown again, it opens with every group closed.
+  const allClosed = () => Object.fromEntries(groupPaths(tree).map((p) => [p, false]))
+  const menuStep = menuButtonStep(menuShown, anyGroupOpen(tree, state.open, pathname))
+  const toggleMenu = () => {
+    if (menuStep === 'collapse') {
+      save({ ...state, open: allClosed() })
+      menuRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+    } else if (menuStep === 'hide') {
+      if (narrow) setDrawerOpen(false)
+      else save({ ...state, hidden: true })
+    } else {
+      save({ ...state, hidden: narrow ? state.hidden : false, open: allClosed() })
+      if (narrow) setDrawerOpen(true)
+    }
+  }
 
   /** Main Menu: back to the top level of the menu, every group closed and the list scrolled to its top. */
   const topLevel = () => {
-    save({ ...state, open: Object.fromEntries(groupPaths(tree).map((p) => [p, false])) })
+    save({ ...state, open: allClosed() })
     menuRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
     if (!activePath) navigate(MAIN_MENU_PATH)
   }
@@ -204,8 +218,8 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
             type="button"
             className="icon-button"
             onClick={toggleMenu}
-            aria-label={menuShown ? 'Hide menu' : 'Show menu'}
-            title={menuShown ? 'Hide menu' : 'Show menu'}
+            aria-label={menuButtonLabel[menuStep]}
+            title={menuButtonLabel[menuStep]}
             aria-expanded={menuShown}
             aria-controls="app-menu"
           >

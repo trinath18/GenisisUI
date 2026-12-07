@@ -232,3 +232,23 @@ export function containsRoute(node: MenuNode, pathname: string): boolean {
   if (node.kind === 'link') return pathname === node.to || pathname.startsWith(`${node.to}/`)
   return node.children.some((c) => containsRoute(c, pathname))
 }
+
+/** Whether any group of the menu is open as drawn (a group the user has not opened or closed is open when it holds the page shown). */
+export function anyGroupOpen(nodes: MenuNode[], open: Record<string, boolean>, pathname: string, prefix = ''): boolean {
+  return nodes.some((n) => {
+    if (n.kind !== 'group') return false
+    const path = prefix ? `${prefix}/${n.label}` : n.label
+    return open[path] ?? containsRoute(n, pathname)
+  })
+}
+
+/**
+ * What the top bar's menu button (three lines) does next: with any group open it closes them all, leaving just the Main Menu;
+ * pressed again it hides the menu; with the menu hidden it shows it again, every group closed (just the Main Menu).
+ */
+export function menuButtonStep(shown: boolean, groupOpen: boolean): 'collapse' | 'hide' | 'show' {
+  if (!shown) return 'show'
+  return groupOpen ? 'collapse' : 'hide'
+}
+
+export const menuButtonLabel = { collapse: 'Close all menu groups', hide: 'Hide menu', show: 'Show menu' } as const
