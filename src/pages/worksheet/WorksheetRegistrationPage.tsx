@@ -2,6 +2,7 @@
 // works a saved worksheet out again, row by row, beside what the desktop saved, and writes nothing.
 
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -102,7 +103,7 @@ function SavedWorksheetCalculation() {
             />
           )}
           <Button type="submit" disabled={calculation.isFetching}>
-            {calculation.isFetching ? 'Calculating…' : 'Calculate'}
+            {calculation.isFetching ? 'Calculatingâ€¦' : 'Calculate'}
           </Button>
         </ActionBar>
       </form>
@@ -144,12 +145,14 @@ function SavedWorksheetCalculation() {
 
 /** Worksheet > Worksheet Registration. */
 export function WorksheetRegistrationPage() {
+  const [params] = useSearchParams()
+  const cas = params.get('cas') ?? ''
   return (
     <PageShell title="Worksheet Registration" subtitle="Register the next worksheet of a case from its invoices and the patient's plan">
       <Tabs
         label="Worksheet Registration"
         tabs={['Register', 'Recalculate a saved worksheet']}
-        panels={[<RegisterWorksheet key="register" />, <SavedWorksheetCalculation key="saved" />]}
+        panels={[<RegisterWorksheet key={`register|${cas}`} initialCase={cas} />, <SavedWorksheetCalculation key="saved" />]}
       />
     </PageShell>
   )

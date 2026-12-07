@@ -40,7 +40,7 @@ describe('the FIS-style menu', () => {
       'Maintenance',
     ])
     const count = (nodes: MenuNode[]): number => nodes.reduce((n, c) => n + (c.kind === 'link' ? 1 : count(c.children)), 0)
-    expect(count(tree)).toBe(106)
+    expect(count(tree)).toBe(107)
   })
 
   it('opens the group that holds the page shown', () => {

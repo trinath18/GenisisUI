@@ -21,6 +21,8 @@ export const Access = {
   MemberMaintenance: 1,
   // Maintenance > Company Info has no click handler (its menu item is disabled): gated like its siblings, position 1.
   CompanyInfo: 1,
+  // Maintenance > Bill Templates (new: how each hospital's bill is read for Upload Bill): gated like its siblings, position 1.
+  BillTemplates: 1,
   // Maintenance > Panel Hospital Maintenance has no click handler: gated like its siblings, position 1.
   PanelHospitalMaintenance: 1,
   // Maintenance > Surgical Schedule has no click handler and no form (rebuilt on PLNSurgOperation): gated like its siblings, position 1.

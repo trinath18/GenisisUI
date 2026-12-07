@@ -12,7 +12,9 @@ import { ReadField, TextField } from '../../components/Field'
 import { ActionBar, PageShell } from '../../components/Screen'
 import { formatDate, formatMoney } from '../../lib/format'
 import { ask, notify } from '../../lib/notifyStore'
+import { useNavigate } from 'react-router-dom'
 import { InvoiceEntryForm } from './InvoiceEntryForm'
+import { BillUploadPanel } from './BillUploadPanel'
 import { emptyValues, messages, valuesOf } from './invoiceEntryRules'
 import type { InvoiceField, InvoiceFormData, InvoiceLookups, InvoiceValues } from './invoiceEntryRules'
 import { amountNote, invoicesTotal, payToText, unregistered, worksheetText } from './invoiceRules'
@@ -41,8 +43,11 @@ export function InvoiceProcessingPage() {
   const [error, setError] = useState('')
   const [requested, setRequested] = useState<string | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
-  const [entry, setEntry] = useState<{ index: number | null; initial: InvoiceValues } | null>(null)
+  /** The invoice being entered; `captureId` and `billNo` when it was filled from an uploaded bill. */
+  const [entry, setEntry] = useState<{ index: number | null; initial: InvoiceValues; captureId?: number; billNo?: string } | null>(null)
+  const [billOpen, setBillOpen] = useState(false)
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const fields = useQuery({
     queryKey: ['invoice-fields'],
     queryFn: async () => (await api.get<InvoiceField[]>('/api/invoice/fields')).data,
@@ -78,6 +83,7 @@ export function InvoiceProcessingPage() {
     setError('')
     setSelected(null)
     setEntry(null)
+    setBillOpen(false)
     setRequested(caseNo.trim())
   }
 
@@ -186,7 +192,26 @@ export function InvoiceProcessingPage() {
             <Button variant="link" onClick={() => setEntry(null)} disabled={entry === null}>
               Clear
             </Button>
+            <Button onClick={() => setBillOpen(true)} disabled={billOpen}>
+              Upload Bill
+            </Button>
           </ActionBar>
+          {billOpen && fields.data && (
+            <BillUploadPanel
+              header={result.header}
+              fields={fields.data}
+              onClose={() => setBillOpen(false)}
+              onUse={(e) => {
+                setBillOpen(false)
+                setEntry(e)
+              }}
+            />
+          )}
+          {entry?.captureId !== undefined && (
+            <p role="status" className="muted">
+              Filled from bill {entry.billNo}: check the amounts, the Stay Type, Room Type and Receipt Mode, then Save. Nothing is saved until you do.
+            </p>
+          )}
           {entry && fields.data && lookups.data && (
             <InvoiceEntryForm
               key={entry.index ?? 'new'}
@@ -197,8 +222,22 @@ export function InvoiceProcessingPage() {
               index={entry.index}
               onCancel={() => setEntry(null)}
               onSaved={async (index) => {
+                const captureId = entry.captureId
                 setEntry(null)
                 await reload(index)
+                if (captureId === undefined) return
+                // An invoice saved from a bill: the bill is marked with it, and the worksheet is the next step.
+                try {
+                  await api.post(`/api/invoice/bill-capture/${captureId}/invoice`, { caseNo: result.header.caseNo, invoiceIndex: index })
+                  await queryClient.invalidateQueries({ queryKey: ['bill-captures'] })
+                } catch (e) {
+                  notify(errorMessage(e), 'error')
+                }
+                const changed = entry.index !== null
+                const inWorksheet = result.header.lastWorksheetVersion != null && changed
+                if (inWorksheet) return
+                if (await ask('The invoice from the bill is saved. Open Worksheet Registration for this case now?'))
+                  navigate(`/worksheet/registration?cas=${encodeURIComponent(result.header.caseNo)}`)
               }}
             />
           )}

@@ -99,12 +99,12 @@ function RegisterEditor({ form, onRegistered }: { form: RegisterForm; onRegister
   )
 }
 
-/** Registers the next worksheet of a case. */
-export function RegisterWorksheet() {
+/** Registers the next worksheet of a case; `initialCase` (the link from Invoice Processing after a bill's invoice is saved) loads that case at once. */
+export function RegisterWorksheet({ initialCase = '' }: { initialCase?: string }) {
   const queryClient = useQueryClient()
-  const [caseNo, setCaseNo] = useState('')
+  const [caseNo, setCaseNo] = useState(initialCase)
   const [error, setError] = useState('')
-  const [cas, setCas] = useState<string | null>(null)
+  const [cas, setCas] = useState<string | null>(initialCase.trim() || null)
   const [done, setDone] = useState<RegisterResult | null>(null)
   const query = useQuery({
     queryKey: ['worksheet-registration', cas],

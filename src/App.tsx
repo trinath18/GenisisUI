@@ -25,6 +25,7 @@ import { AccountsScreen } from './features/maintenance/accounts/pages/AccountsSc
 import { AccountTransactionScreen } from './features/maintenance/accountTransaction/pages/AccountTransactionScreen'
 import { MemberDatesScreen } from './features/maintenance/memberDates/pages/MemberDatesScreen'
 import { CompanyInfoPage } from './pages/maintenance/CompanyInfoPage'
+import { BillTemplatesPage } from './pages/maintenance/BillTemplatesPage'
 import { SurgicalSchedulePage } from './pages/maintenance/SurgicalSchedulePage'
 import { ContraAllocationPage } from './pages/payment/ContraAllocationPage'
 import { PaymentEnquiryHospitalPage } from './pages/payment/PaymentEnquiryHospitalPage'
@@ -872,6 +873,14 @@ const pageRoutes = (
       element={
         <RequireAccess position={Access.CompanyInfo}>
           <CompanyInfoPage />
+        </RequireAccess>
+      }
+    />
+    <Route
+      path="maintenance/bill-templates"
+      element={
+        <RequireAccess position={Access.BillTemplates}>
+          <BillTemplatesPage />
         </RequireAccess>
       }
     />
