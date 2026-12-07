@@ -6,6 +6,8 @@ import { errorMessage } from '../../../../api/client'
 import { entityApi } from '../api/entityApi'
 import { formatMoney } from '../../../../lib/format'
 import { Button } from '../../../../components/Button'
+import { ListPanel } from '../../../../components/ListPanel'
+import type { GridColumn } from '../../../../components/DataGrid'
 import { HospitalTab } from './HospitalTab'
 
 interface ProcedureRow {
@@ -22,6 +24,39 @@ interface ProcedureRow {
 
 const emptyProcedure = { bodyPart: '', code: '', narrative: '', surgeonCategory: '', anaesthetistCategory: '', part: '', partACost: '', pageNo: '' }
 type ProcedureForm = typeof emptyProcedure
+
+/** The Edit and Delete links of a row (not exported, not sorted). */
+function actionsColumn<T>(busy: boolean, onEdit: (r: T) => void, onDelete: (r: T) => void): GridColumn<T> {
+  return {
+    key: 'actions',
+    label: '',
+    sortable: false,
+    className: 'action-cell',
+    render: (r) => (
+      <>
+        <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>
+          Edit
+        </Button>
+        <Button variant="link" disabled={busy} onClick={() => onDelete(r)}>
+          Delete
+        </Button>
+      </>
+    ),
+  }
+}
+
+/** The procedures list: sorted by clicking a heading, and exported (the desktop's Print sent the list to Excel). */
+const procedureColumns = (busy: boolean, onEdit: (r: ProcedureRow) => void, onDelete: (r: ProcedureRow) => void): GridColumn<ProcedureRow>[] => [
+  { key: 'bodyPart', label: 'Main Body Part', value: (r) => r.bodyPart ?? '' },
+  { key: 'code', label: 'OPCS Code', align: 'center', value: (r) => r.code ?? '' },
+  { key: 'narrative', label: 'OPCS Narrative', className: 'wrap', value: (r) => r.narrative ?? '' },
+  { key: 'surgeonCategory', label: "Surgeon's Category", align: 'center', value: (r) => r.surgeonCategory ?? '' },
+  { key: 'anaesthetistCategory', label: "Anaesthetist's Category", align: 'center', value: (r) => r.anaesthetistCategory ?? '' },
+  { key: 'part', label: 'Part', align: 'center', value: (r) => r.part ?? '' },
+  { key: 'partACost', label: 'Part A Cost', align: 'right', value: (r) => r.partACost ?? '', sortBy: (r) => Number(r.partACost) || 0 },
+  { key: 'pageNo', label: 'Page No', align: 'right', value: (r) => r.pageNo ?? '', sortBy: (r) => Number(r.pageNo) || 0 },
+  actionsColumn(busy, onEdit, onDelete),
+]
 
 /** Procedures tab (MMAProcedures). Search matches part of the main body part and OPCS code. */
 function ProceduresTab() {
@@ -90,17 +125,19 @@ function ProceduresTab() {
       pageNo: r.pageNo ?? '',
     })
   }
-  const field = (name: keyof ProcedureForm, label: string, maxLength: number, extra?: { digits?: boolean; upper?: boolean }) => (
+  const field = (name: keyof ProcedureForm, label: string, maxLength: number, extra?: { digits?: boolean; number?: boolean; upper?: boolean }) => (
     <label className="form-field">
       <span>{label}</span>
       <input
         value={form[name]}
         maxLength={maxLength}
-        inputMode={extra?.digits ? 'numeric' : undefined}
+        inputMode={extra?.digits ? 'numeric' : extra?.number ? 'decimal' : undefined}
         disabled={busy}
         onChange={(e) => {
           let v = e.target.value
           if (extra?.digits) v = v.replace(/\D/g, '')
+          // KeyNumber: the desktop's number boxes took digits, '-' and '.'.
+          if (extra?.number) v = v.replace(/[^-.0-9]/g, '')
           if (extra?.upper) v = v.toUpperCase()
           setForm({ ...form, [name]: v })
         }}
@@ -130,7 +167,7 @@ function ProceduresTab() {
               <option value="C">C</option>
             </select>
           </label>
-          {field('partACost', 'Part A Cost', 50)}
+          {field('partACost', 'Part A Cost', 50, { number: true })}
           {field('pageNo', 'Page No *', 10, { digits: true })}
         </fieldset>
         {save.isError && <p className="error">{errorMessage(save.error)}</p>}
@@ -165,59 +202,16 @@ function ProceduresTab() {
 
       {search.isError && <p className="error">{errorMessage(search.error)}</p>}
       {search.data && (
-        <>
-          <p className="muted">
-            Total records: {search.data.rows.length}
-            {search.data.truncated && ` (first ${search.data.limit} shown, narrow the search)`}
-          </p>
-          {search.data.rows.length === 0 ? (
-            <p className="muted">Record not found</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="grid">
-                <thead>
-                  <tr>
-                    <th>Main Body Part</th>
-                    <th className="center">OPCS Code</th>
-                    <th>OPCS Narrative</th>
-                    <th className="center">Surgeon's Category</th>
-                    <th className="center">Anaesthetist's Category</th>
-                    <th className="center">Part</th>
-                    <th className="num">Part A Cost</th>
-                    <th className="num">Page No</th>
-                    <th className="action-cell" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {search.data.rows.map((r) => (
-                    <tr key={r.index} className={editing === r.index ? 'selected' : undefined}>
-                      <td>{r.bodyPart}</td>
-                      <td className="center">{r.code}</td>
-                      <td className="wrap">{r.narrative}</td>
-                      <td className="center">{r.surgeonCategory}</td>
-                      <td className="center">{r.anaesthetistCategory}</td>
-                      <td className="center">{r.part}</td>
-                      <td className="num">{r.partACost}</td>
-                      <td className="num">{r.pageNo}</td>
-                      <td className="action-cell">
-                        <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>
-                          Edit
-                        </Button>
-                        <Button
-                          variant="link"
-                          disabled={busy}
-                          onClick={() => window.confirm('Do you want to delete the record?') && (resetFeedback(), remove.mutate(r.index))}
-                        >
-                          Delete
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+        <ListPanel
+          title="MMA Procedures"
+          columns={procedureColumns(busy, onEdit, (r) => window.confirm('Do you want to delete the record?') && (resetFeedback(), remove.mutate(r.index)))}
+          rows={search.data.rows}
+          rowKey={(r) => String(r.index)}
+          truncated={search.data.truncated}
+          limit={search.data.limit}
+          selectedKey={editing === null ? null : String(editing)}
+          onSelect={onEdit}
+        />
       )}
     </section>
   )
@@ -233,6 +227,15 @@ interface FeeRow {
 
 const emptyFee = { surgeonCategory: '', surgeonFee: '', anaesthetistCategory: '', anaesthetistFee: '' }
 const amount = (v: string) => (v.trim() === '' ? null : Number(v))
+
+/** The look up list: sorted by clicking a heading, and exported. */
+const feeColumns = (busy: boolean, onEdit: (r: FeeRow) => void, onDelete: (r: FeeRow) => void): GridColumn<FeeRow>[] => [
+  { key: 'surgeonCategory', label: "Surgeon's Category", align: 'center', value: (r) => r.surgeonCategory ?? '' },
+  { key: 'surgeonFee', label: "Surgeon's Fees", align: 'right', value: (r) => formatMoney(r.surgeonFee), sortBy: (r) => r.surgeonFee ?? 0 },
+  { key: 'anaesthetistCategory', label: "Anaesthetist's Category", align: 'center', value: (r) => r.anaesthetistCategory ?? '' },
+  { key: 'anaesthetistFee', label: "Anaesthetist's Fees", align: 'right', value: (r) => formatMoney(r.anaesthetistFee), sortBy: (r) => r.anaesthetistFee ?? 0 },
+  actionsColumn(busy, onEdit, onDelete),
+]
 
 /** Look Up Table tab (MMAFees): surgeon and anaesthetist fee per category. Search matches part of either category. */
 function LookUpTab() {
@@ -383,48 +386,14 @@ function LookUpTab() {
 
       {search.isError && <p className="error">{errorMessage(search.error)}</p>}
       {search.data && (
-        <>
-          <p className="muted">Total records: {search.data.length}</p>
-          {search.data.length === 0 ? (
-            <p className="muted">Record not found</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="grid">
-                <thead>
-                  <tr>
-                    <th className="center">Surgeon's Category</th>
-                    <th className="num">Surgeon's Fees</th>
-                    <th className="center">Anaesthetist's Category</th>
-                    <th className="num">Anaesthetist's Fees</th>
-                    <th className="action-cell" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {search.data.map((r) => (
-                    <tr key={r.index} className={editing === r.index ? 'selected' : undefined}>
-                      <td className="center">{r.surgeonCategory}</td>
-                      <td className="num">{formatMoney(r.surgeonFee)}</td>
-                      <td className="center">{r.anaesthetistCategory}</td>
-                      <td className="num">{formatMoney(r.anaesthetistFee)}</td>
-                      <td className="action-cell">
-                        <Button variant="link" disabled={busy} onClick={() => onEdit(r)}>
-                          Edit
-                        </Button>
-                        <Button
-                          variant="link"
-                          disabled={busy}
-                          onClick={() => window.confirm('Do you want to delete the record?') && (resetFeedback(), remove.mutate(r.index))}
-                        >
-                          Delete
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+        <ListPanel
+          title="MMA Look Up Table"
+          columns={feeColumns(busy, onEdit, (r) => window.confirm('Do you want to delete the record?') && (resetFeedback(), remove.mutate(r.index)))}
+          rows={search.data}
+          rowKey={(r) => String(r.index)}
+          selectedKey={editing === null ? null : String(editing)}
+          onSelect={onEdit}
+        />
       )}
     </section>
   )

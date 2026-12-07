@@ -4,6 +4,11 @@ import { useMutation } from '@tanstack/react-query'
 import { api, errorMessage } from '../../../../api/client'
 import { formatMoney } from '../../../../lib/format'
 import { Button } from '../../../../components/Button'
+import { notify } from '../../../../lib/notifyStore'
+import { OpcsSearchDialog } from '../components/OpcsSearchDialog'
+import { OpcsDetailDialog } from '../components/OpcsDetailDialog'
+import type { OpcsRate } from '../components/OpcsDetailDialog'
+import { nextFreeLine } from '../lib/mmaEntryRules'
 
 type Mode = 'S' | 'N'
 
@@ -13,16 +18,7 @@ interface Line {
   actualAnaesthetistFee: string
 }
 
-interface Rate {
-  code: string
-  mmaDescription: string | null
-  scheduleDescription: string | null
-  mmaSurgeonFee: number | null
-  mmaAnaesthetistFee: number | null
-  scheduleSurgeonMax: number | null
-  scheduleSurgeonMin: number | null
-  scheduleAnaesthetist: number | null
-}
+type Rate = OpcsRate
 
 interface ResultLine {
   code: string
@@ -73,6 +69,8 @@ export function MmaEntryScreen() {
   const [mode, setMode] = useState<Mode>('S')
   const [lines, setLines] = useState<Line[]>(emptyLines)
   const run = useMutation({ mutationFn: () => calculate(mode, lines) })
+  const [searching, setSearching] = useState(false)
+  const [detail, setDetail] = useState<Rate | null>(null)
   const surgical = mode === 'S'
 
   const setLine = (i: number, key: keyof Line, value: string) => {
@@ -82,6 +80,13 @@ export function MmaEntryScreen() {
   const switchMode = (m: Mode) => {
     setMode(m)
     run.reset()
+  }
+  /** A code picked in Search Procedure goes on the first empty line, as in the desktop. */
+  const pick = (code: string) => {
+    const i = nextFreeLine(lines.map((l) => l.code))
+    if (i < 0) return notify('All six lines have a code. Clear one first.', 'error')
+    setLine(i, 'code', code)
+    setSearching(false)
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -155,6 +160,9 @@ export function MmaEntryScreen() {
           <Button variant="primary" type="submit" disabled={run.isPending}>
             Calculate
           </Button>
+          <Button variant="ghost" onClick={() => setSearching(true)}>
+            Search OPCS
+          </Button>
           <Button
             variant="link"
             onClick={() => {
@@ -191,7 +199,15 @@ export function MmaEntryScreen() {
             <tbody>
               {r.lines.map((l, i) => (
                 <tr key={`${l.code}-${i}`}>
-                  <td>{l.code}</td>
+                  <td>
+                    {l.found && l.rate ? (
+                      <Button variant="link" onClick={() => setDetail(l.rate)} title="MMA and 13th Schedule details">
+                        {l.code}
+                      </Button>
+                    ) : (
+                      l.code
+                    )}
+                  </td>
                   <td className="wrap">{l.found ? l.rate?.mmaDescription : <span className="muted">Not in the MMA schedule</span>}</td>
                   <td>{money(l.rate?.mmaSurgeonFee)}</td>
                   {surgical && <td>{money(l.rate?.mmaAnaesthetistFee)}</td>}
@@ -218,6 +234,9 @@ export function MmaEntryScreen() {
           </table>
         </div>
       )}
+      {r && r.lines.some((l) => l.found) && <p className="muted">Click an OPCS code for its MMA and 13th Schedule details.</p>}
+      {searching && <OpcsSearchDialog onPick={pick} onClose={() => setSearching(false)} />}
+      {detail && <OpcsDetailDialog rate={detail} onClose={() => setDetail(null)} />}
     </section>
   )
 }
