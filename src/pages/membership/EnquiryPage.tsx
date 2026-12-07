@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -15,6 +15,7 @@ import {
 } from '../../features/membership/enquiry/enquiryTabColumns'
 import { Button } from '../../components/Button'
 import { adjacentFrom, memberAlerts } from '../../features/membership/enquiry/memberAlerts'
+import { policyYear } from '../../features/membership/enquiry/policyYear'
 
 type SearchBy = 'number' | 'name' | 'ic' | 'policy'
 
@@ -25,6 +26,8 @@ interface MemberDetail {
   annualLimit: Row | null
   clinic: Row[]
   benefitLimits: Row[]
+  /** The policy year of the latest case in this cover period (the member's own is nearly always blank). */
+  casePolicyYear?: Row | null
 }
 
 const money = (v: unknown) => formatMoney(v)
@@ -57,21 +60,34 @@ const principalFields = (d: MemberDetail): Field[] => [
   { label: 'Date of Birth', key: 'MBMDOB' },
   { label: 'Sex', key: 'MBMSex' },
   { label: 'Adult/Child', key: 'MBMAdultChild' },
-  { label: 'Policy Year', key: 'MBMPolicyYear' },
+  { label: 'Policy Year', value: (r) => policyYear(r, d) },
+  { label: 'Policy Eff Date', key: 'MBMPolEffDate' },
   { label: 'Payor Eff Date', key: 'MBMPayorEffDate' },
   { label: 'Payor Exp Date', key: 'MBMPayorExpDate' },
   { label: 'Final Expiry', key: 'MBMFinalExpiryDate' },
   { label: 'Value Date', key: 'MBMValueDate' },
   { label: 'Bordx Date', key: 'MBMBordxDate' },
   { label: 'Batch No', key: 'MBMBatchNo' },
+  { label: 'Invoice No', value: (r) => text(r, 'MBMInvoiceNo') + (r.MBMInvoiceDate ? ` (${formatDate(r.MBMInvoiceDate)})` : '') },
+  { label: 'MCO Fee', value: (r) => money(r.MBMMCOFee) },
+  { label: 'Premium', value: (r) => money(r.MBMPremium) },
   { label: 'Annual Limit', value: () => money(d.annualLimit?.AnnLimit) },
   { label: 'Available Limit', value: (r) => money(r.MBMAvailableLimit) },
   { label: 'GL Issuance', key: 'MBMGLIssuance' },
   { label: 'Suspended', value: (r) => text(r, 'MBMSuspendStatus') + (r.MBMSuspendDate ? ` ${formatDate(r.MBMSuspendDate)}` : '') },
   { label: 'Cancel Date', key: 'MBMCancelDate' },
   { label: 'Group Company', key: 'MBMGroupCompany' },
+  { label: 'Subsidiary', key: 'Subsidiary' },
+  { label: 'Payor Group', key: 'PAYGRPCode' },
   { label: 'Employee No', key: 'MBMEmployeeNo' },
   { label: 'Department', key: 'MBMDepartment' },
+  { label: 'Age Band', key: 'AGECode' },
+  { label: 'Full Cover (BTBG)', key: 'MBMBTBG' },
+  { label: 'VIP', key: 'MBMVIP' },
+  { label: 'First Joined', key: 'MBMFirstJoinedDate' },
+  { label: 'First Membership No', key: 'MBMFirstMemNo' },
+  { label: 'Takeover', key: 'MBMTakeover' },
+  { label: 'Registered By', key: 'MBMRegUser' },
   { label: 'Phone (H/M/O)', value: (r) => [r.MBMTelnoH, r.MBMTelNoM, r.MBMTelNoO].map(formatValue).filter(Boolean).join(' / ') },
   { label: 'Email', key: 'MBMEmail' },
   { label: 'Address', value: (r) => text(r, 'MBMAddress1', 'MBMAddress2', 'MBMAddress3', 'MBMPostCode', 'STACode'), wide: true },
@@ -179,6 +195,14 @@ function Loading({ query, children }: { query: { isLoading: boolean; error: unkn
 
 function MemberView({ mbmNumber }: { mbmNumber: string }) {
   const [tab, setTab] = useState<Tab>('Prin Detail')
+  const navigate = useNavigate()
+  // A double-click (or Enter) on a case opens it in Case Adjustment; on a worksheet, that version in Worksheet Adjustment.
+  const openCase = (r: Row) => navigate(`/case/adjustment?cas=${encodeURIComponent(formatValue(r.CASNumber).trim())}`)
+  const openWorksheet = (r: Row) => {
+    const version = formatValue(r.ClaimVersion).trim()
+    navigate(`/worksheet/adjustment?cas=${encodeURIComponent(formatValue(r.CASNumber).trim())}${version ? `&version=${encodeURIComponent(version)}` : ''}`)
+  }
+  const openHint = (what: string, where: string) => <p className="muted">Double-click a {what} to open it in {where}.</p>
   const detail = useQuery({
     queryKey: ['membership', mbmNumber],
     queryFn: async () => (await api.get<MemberDetail>(`/api/membership/${encodeURIComponent(mbmNumber)}`)).data,
@@ -225,9 +249,25 @@ function MemberView({ mbmNumber }: { mbmNumber: string }) {
               {tab === 'Adjust History' && (
                 <Loading query={adjustments}>{() => <DataTable columns={adjustmentColumns} rows={adjustments.data!} />}</Loading>
               )}
-              {tab === 'Current Case' && <Loading query={cases}>{() => <DataTable columns={caseColumns} rows={cases.data!} />}</Loading>}
+              {tab === 'Current Case' && (
+                <Loading query={cases}>
+                  {() => (
+                    <>
+                      <DataTable columns={caseColumns} rows={cases.data!} onActivate={openCase} />
+                      {cases.data!.length > 0 && openHint('case', 'Case Adjustment')}
+                    </>
+                  )}
+                </Loading>
+              )}
               {tab === 'Case History' && (
-                <Loading query={caseHistory}>{() => <DataTable columns={caseColumns} rows={caseHistory.data!} />}</Loading>
+                <Loading query={caseHistory}>
+                  {() => (
+                    <>
+                      <DataTable columns={caseColumns} rows={caseHistory.data!} onActivate={openCase} />
+                      {caseHistory.data!.length > 0 && openHint('case', 'Case Adjustment')}
+                    </>
+                  )}
+                </Loading>
               )}
               {tab === 'Mem History' && (
                 <Loading query={memHistory}>
@@ -299,7 +339,16 @@ function MemberView({ mbmNumber }: { mbmNumber: string }) {
               {tab === 'LT Limit' && <Loading query={lifetime}>{() => <DataTable columns={lifetimeColumns} rows={lifetime.data!} />}</Loading>}
               {tab === 'Policy Wording' && <PolicyWordingTab membershipNo={mbmNumber} />}
               {tab === 'T/O Claims' && <Loading query={takeover}>{() => <DataTable columns={takeoverColumns} rows={takeover.data!} />}</Loading>}
-              {tab === 'WS' && <Loading query={worksheets}>{() => <DataTable columns={worksheetColumns} rows={worksheets.data!} />}</Loading>}
+              {tab === 'WS' && (
+                <Loading query={worksheets}>
+                  {() => (
+                    <>
+                      <DataTable columns={worksheetColumns} rows={worksheets.data!} onActivate={openWorksheet} />
+                      {worksheets.data!.length > 0 && openHint('worksheet', 'Worksheet Adjustment')}
+                    </>
+                  )}
+                </Loading>
+              )}
               {tab === 'All Fields' && (
                 <FieldGrid fields={Object.keys(d.principal).map((k) => ({ label: k, key: k }))} row={d.principal} />
               )}
