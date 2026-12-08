@@ -2,13 +2,15 @@ import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { errorMessage } from '../../../../api/client'
+import { api, errorMessage } from '../../../../api/client'
 import { entityApi } from '../api/entityApi'
 import { formatMoney } from '../../../../lib/format'
 import { Button } from '../../../../components/Button'
 import { ListPanel } from '../../../../components/ListPanel'
 import type { GridColumn } from '../../../../components/DataGrid'
 import { HospitalTab } from './HospitalTab'
+import { EntityTableTab } from './EntityTableTab'
+import type { EntityTable, Lookups } from './entityTableRules'
 
 interface ProcedureRow {
   index: number
@@ -399,21 +401,37 @@ function LookUpTab() {
   )
 }
 
-const tabs: { id: string; label: string; body: () => ReactNode }[] = [
+const fixedTabs: { id: string; label: string; body: () => ReactNode }[] = [
   { id: 'procedures', label: 'Procedures', body: () => <ProceduresTab /> },
   { id: 'look-up', label: 'Look Up Table', body: () => <LookUpTab /> },
-  { id: 'hospital', label: 'Hospital', body: () => <HospitalTab /> },
 ]
 
-/** Maintenance > Entity (legacy frmMMA, Malaysian Medical Association schedule; and the hospitals, so a new one can be created for a payor's panel). */
+/** Maintenance > Entity: legacy frmMMA (Malaysian Medical Association schedule) and the tabs of legacy frmMaintenanceGeneral ("Entity Maintenance":
+ * Access Fees, Hospital Info, Clinic Info, Payor Info, Payor Branch, Service Provider, Hospital Group, Group Company, Payor Group, Agent, Special
+ * Approval, Invoice Rec. Mode), described by the API. */
 export function EntityMaintenanceScreen() {
   const [params, setParams] = useSearchParams()
+  const catalog = useQuery({
+    queryKey: ['entity-table-catalog'],
+    queryFn: async () => (await api.get<EntityTable[]>('/api/maintenance/entity/tables')).data,
+    staleTime: Infinity,
+  })
+  const lookups = useQuery({
+    queryKey: ['entity-table-lookups'],
+    queryFn: async () => (await api.get<Lookups>('/api/maintenance/entity/tables/lookups')).data,
+    staleTime: 10 * 60 * 1000,
+  })
+  const tableTabs = (catalog.data ?? []).map((t) => ({ id: t.name, label: t.title, body: () => <EntityTableTab key={t.name} table={t} lookups={lookups.data} /> }))
+  const hospital = { id: 'hospital', label: 'Hospital Info', body: () => <HospitalTab /> }
+  // The desktop's tab order: Access Fees, Hospital Info, then the others.
+  const tabs = [...fixedTabs, ...tableTabs.slice(0, 1), hospital, ...tableTabs.slice(1)]
   const current = tabs.find((t) => t.id === params.get('tab')) ?? tabs[0]
 
   return (
     <section>
       <h2>Entity Maintenance</h2>
-      <p className="muted">Malaysian Medical Association</p>
+      <p className="muted">Malaysian Medical Association schedule, and the payors, hospitals, clinics, groups and codes the other screens use</p>
+      {catalog.isError && <p className="error">{errorMessage(catalog.error)}</p>}
       <div className="tabs" role="tablist">
         {tabs.map((t) => (
           <button
