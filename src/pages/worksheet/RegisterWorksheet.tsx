@@ -1,5 +1,6 @@
 // Worksheet > Worksheet Registration, the Register tab (legacy frmWorksheetRegGST2015): the next worksheet of a case worked out from its invoices and the patient's plan, the payment details and
-// remarks, and the Register button (cmdApprove_Click). The server runs the checks in the desktop's order and asks "Are you sure?"; it writes the whole worksheet in one transaction.
+// remarks, and the Register button (cmdApprove_Click). A limit can be typed into the grid's Limit column (FGrid_Click): the server works the rows and the summary out again, and the save writes
+// the limits typed. The server runs the checks in the desktop's order and asks "Are you sure?"; it writes the whole worksheet in one transaction.
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -21,16 +22,29 @@ import { PaymentFields } from './PaymentFields'
 import { daysText, summaryRows } from './registrationRules'
 import type { CalculationLine, SummaryRow } from './registrationRules'
 import { registerValuesOf, savedMessages, toRegisterRequest } from './registerRules'
-import type { RegisterForm, RegisterInvoice, RegisterResult } from './registerRules'
+import type { RegisterCalculation, RegisterForm, RegisterInvoice, RegisterResult } from './registerRules'
+import { LimitCell } from './LimitCell'
+import { limitList, limitText, withLimit } from './limitEditRules'
+import type { LimitEdit, LimitEdits } from './limitEditRules'
 
-const gridColumns: GridColumn<CalculationLine>[] = [
-  { key: 'benefit', label: 'Benefits', value: (r) => r.benefit },
-  { key: 'limit', label: 'Limit', value: (r) => r.limit ?? '-' },
-  { key: 'actual', label: 'Actual', align: 'right', value: (r) => moneyOrDash(r.actual), sortBy: (r) => r.actual },
-  { key: 'approved', label: 'Approved', align: 'right', value: (r) => moneyOrDash(r.approved), sortBy: (r) => r.approved },
-  { key: 'toHospital', label: 'Payable to Hosp', align: 'right', value: (r) => moneyOrDash(r.toHospital), sortBy: (r) => r.toHospital },
-  { key: 'toMember', label: 'Due to/(frm) Mem', align: 'right', value: (r) => moneyOrDash(r.toMember), sortBy: (r) => r.toMember },
-]
+/** The grid's columns; the Limit column is a box to type into when the case's claimability allows it. */
+function worksheetColumns(editable: boolean, onLimit: (edit: LimitEdit) => void): GridColumn<CalculationLine>[] {
+  return [
+    { key: 'benefit', label: 'Benefits', value: (r) => r.benefit },
+    {
+      key: 'limit',
+      label: 'Limit',
+      align: 'right',
+      sortable: false,
+      value: (r) => limitText(r.limit),
+      render: (r) => <LimitCell slot={r.slot} benefit={r.benefit} limit={r.limit} actual={r.actual} editable={editable} onChange={onLimit} />,
+    },
+    { key: 'actual', label: 'Actual', align: 'right', value: (r) => moneyOrDash(r.actual), sortBy: (r) => r.actual },
+    { key: 'approved', label: 'Approved', align: 'right', value: (r) => moneyOrDash(r.approved), sortBy: (r) => r.approved },
+    { key: 'toHospital', label: 'Payable to Hosp', align: 'right', value: (r) => moneyOrDash(r.toHospital), sortBy: (r) => r.toHospital },
+    { key: 'toMember', label: 'Due to/(frm) Mem', align: 'right', value: (r) => moneyOrDash(r.toMember), sortBy: (r) => r.toMember },
+  ]
+}
 
 const invoiceColumns: GridColumn<RegisterInvoice>[] = [
   { key: 'invoiceNo', label: 'Invoice No', value: (r) => r.invoiceNo ?? '' },
@@ -50,7 +64,7 @@ const summaryColumns: GridColumn<SummaryRow>[] = [
 const editorKey = (form: RegisterForm) => `${form.case.caseNo}-${form.version}-${form.invoices.map((i) => i.index).join(',')}-${form.payTo ?? ''}`
 
 /** The payment fields and the Register button of one loaded case; it is mounted afresh for every case and version so the fields start from the server's defaults. */
-function RegisterEditor({ form, onRegistered }: { form: RegisterForm; onRegistered: (result: RegisterResult) => void }) {
+function RegisterEditor({ form, limits, onRegistered }: { form: RegisterForm; limits: LimitEdit[]; onRegistered: (result: RegisterResult) => void }) {
   const initial = registerValuesOf(form.defaults)
   const [status, setStatus] = useState(form.defaultStatus)
   const [busy, setBusy] = useState(false)
@@ -66,9 +80,9 @@ function RegisterEditor({ form, onRegistered }: { form: RegisterForm; onRegister
     setBusy(true)
     try {
       const url = `/api/worksheet/registration/${encodeURIComponent(form.case.caseNo)}`
-      const asked = (await api.post<RegisterResult>(url, toRegisterRequest(status, v, false))).data
+      const asked = (await api.post<RegisterResult>(url, toRegisterRequest(status, v, false, limits))).data
       if (asked.confirm && !(await ask(asked.confirm))) return
-      const done = asked.saved ? asked : (await api.post<RegisterResult>(url, toRegisterRequest(status, v, true))).data
+      const done = asked.saved ? asked : (await api.post<RegisterResult>(url, toRegisterRequest(status, v, true, limits))).data
       savedMessages(done, form.case.caseNo).forEach((m, i) => notify(m, i === 0 ? 'success' : 'info'))
       onRegistered(done)
     } catch (e) {
@@ -96,6 +110,61 @@ function RegisterEditor({ form, onRegistered }: { form: RegisterForm; onRegister
         </Button>
       </ActionBar>
     </form>
+  )
+}
+
+/**
+ * The worksheet of one loaded case: the grid, the summary and the editor. It is mounted afresh for every case and version, so the limits typed start empty. Each limit typed is sent with the
+ * ones before it and the server's answer replaces the grid and the summary.
+ */
+function RegisterBody({ form, onRegistered }: { form: RegisterForm; onRegistered: (result: RegisterResult) => void }) {
+  const [edits, setEdits] = useState<LimitEdits>({})
+  const [calc, setCalc] = useState<RegisterCalculation | null>(null)
+  const [calculating, setCalculating] = useState(false)
+  const shown = calc ?? form
+
+  async function typeLimit(edit: LimitEdit) {
+    const next = withLimit(edits, edit)
+    setCalculating(true)
+    try {
+      const url = `/api/worksheet/registration/${encodeURIComponent(form.case.caseNo)}/calculate`
+      setCalc((await api.post<RegisterCalculation>(url, { limits: limitList(next) })).data)
+      setEdits(next)
+    } catch (e) {
+      notify(errorMessage(e), 'error')
+    } finally {
+      setCalculating(false)
+    }
+  }
+
+  const typed = limitList(edits)
+  return (
+    <>
+      {shown.notes.map((n) => (
+        <p key={n} role="status" className="muted">
+          {n}
+        </p>
+      ))}
+      {form.limitsEditable ? (
+        <p className="muted">
+          Type a limit into the Limit column to change it; Approved, Payable to Hosp, Due to/(frm) Mem and the summary are worked out again.
+          {typed.length > 0 && ` ${typed.length} limit${typed.length === 1 ? '' : 's'} typed.`}
+          {calculating && ' Working it out…'}
+        </p>
+      ) : (
+        <p className="muted">The limits cannot be changed: Please Check Claimability!</p>
+      )}
+      <DataGrid
+        caption="Worksheet"
+        columns={worksheetColumns(form.limitsEditable, (e) => void typeLimit(e))}
+        rows={shown.lines}
+        rowKey={(r) => String(r.slot)}
+        tall
+      />
+      {shown.summary && <DataGrid caption="Worksheet summary" columns={summaryColumns} rows={summaryRows(shown.summary, null)} rowKey={(r) => r.label} />}
+      <p className="muted">Amount due to the member: {amountText(shown.dueToMember)}</p>
+      <RegisterEditor form={form} limits={typed} onRegistered={onRegistered} />
+    </>
   )
 }
 
@@ -186,15 +255,7 @@ export function RegisterWorksheet({ initialCase = '' }: { initialCase?: string }
             </p>
           )}
           <DataGrid caption="Invoices" columns={invoiceColumns} rows={form.invoices} rowKey={(r) => String(r.index)} empty="No invoices." />
-          {form.notes.map((n) => (
-            <p key={n} role="status" className="muted">
-              {n}
-            </p>
-          ))}
-          <DataGrid caption="Worksheet" columns={gridColumns} rows={form.lines} rowKey={(r) => String(r.slot)} tall />
-          {form.summary && <DataGrid caption="Worksheet summary" columns={summaryColumns} rows={summaryRows(form.summary, null)} rowKey={(r) => r.label} />}
-          <p className="muted">Amount due to the member: {amountText(form.dueToMember)}</p>
-          <RegisterEditor key={editorKey(form)} form={form} onRegistered={registered} />
+          <RegisterBody key={editorKey(form)} form={form} onRegistered={registered} />
         </>
       )}
     </>

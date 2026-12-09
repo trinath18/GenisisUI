@@ -5,6 +5,7 @@ import { Stat } from '../../components/Screen'
 import { formatMoney } from '../../lib/format'
 import { isoToDmy, S } from '../case/caseShared'
 import { amountText, moneyOrDash, notCoveredRows, summaryRows, topupGrid } from './enquiryRules'
+import { limitText } from './limitEditRules'
 import type { EnquiryBenefit, EnquiryDiagnosis, EnquiryHeader, EnquiryInvoice, EnquiryLgRow, EnquiryOthers, EnquiryResult, TopupRow } from './enquiryRules'
 
 const dateColumn = <T,>(key: keyof T & string, label: string, pick: (r: T) => string | null): GridColumn<T> => ({
@@ -112,7 +113,7 @@ const benefitColumns: GridColumn<EnquiryBenefit>[] = [
   { key: 'category', label: 'Category' },
   { key: 'benefit', label: 'Benefits' },
   { key: 'days', label: 'Days/Mths', align: 'right' },
-  moneyColumn<EnquiryBenefit>('limit', 'Limit', (r) => r.limit, true),
+  { key: 'limit', label: 'Limit', align: 'right', value: (r) => limitText(r.limitText), sortable: false },
   moneyColumn<EnquiryBenefit>('actual', 'Actual', (r) => r.actual, true),
   moneyColumn<EnquiryBenefit>('approved', 'Approved', (r) => r.approved, true),
   moneyColumn<EnquiryBenefit>('hospital', 'Payable to Hosp', (r) => r.hospital, true),

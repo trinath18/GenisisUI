@@ -191,6 +191,7 @@ describe('worksheetExport (CmdExport_Click)', () => {
         benefit: 'Room & Board',
         days: '3',
         limit: 300,
+        limitText: '300.00',
         actual: 1234.5,
         approved: 900,
         hospital: 900,
@@ -209,7 +210,7 @@ describe('worksheetExport (CmdExport_Click)', () => {
     expect(spec.blocks.map((b) => b.heading)).toEqual(['Benefits', 'Summary'])
     const [benefits, totals] = blockRows(spec)
     expect(benefits.labels).toEqual(['Benefits', 'Days/Mths', 'Limit', 'Actual', 'Approved', 'Payable to Hosp', 'Due to/(frm) Mem'])
-    expect(benefits.numeric).toEqual([false, false, true, true, true, true, true])
+    expect(benefits.numeric).toEqual([false, false, false, true, true, true, true])
     expect(benefits.cells).toEqual([
       ['Room & Board', '3', '300.00', '1,234.50', '900.00', '900.00', ''],
       ['Total', '', '', '1,234.50', '900.00', '900.00', '0.00'],

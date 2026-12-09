@@ -13,8 +13,8 @@ import type { AdjustmentLookups, PaymentValues } from './adjustmentRules'
 import type { EnquiryResult } from './enquiryRules'
 
 /**
- * Worksheet Adjustment's Update button (cmdUpdate_Click): the payment details, the member's address, the note and the remarks of the version on show. The grid itself is
- * read-only here. The server repeats the checks and saves everything in one transaction.
+ * Worksheet Adjustment's Update button (cmdUpdate_Click): the payment details, the member's address, the note and the remarks of the version on show. The grid's limits are
+ * changed and saved on the Worksheet tab. The server repeats the checks and saves everything in one transaction.
  */
 export function AdjustmentEditor({ result, onSaved }: { result: EnquiryResult; onSaved: () => void }) {
   const version = result.selectedVersion

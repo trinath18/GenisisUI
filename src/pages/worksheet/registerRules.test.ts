@@ -59,6 +59,10 @@ describe('toRegisterRequest', () => {
     expect(body.payment.lastDocumentDate).toBe('2026-10-05')
     expect(body.payment.bank).toBe('AFFIN BANK')
     expect(toRegisterRequest('AA', registerValuesOf(defaults()), true).confirmed).toBe(true)
+    expect(toRegisterRequest('AA', registerValuesOf(defaults()), true).limits).toEqual([])
+    expect(toRegisterRequest('AA', registerValuesOf(defaults()), true, [{ slot: 1, text: '50', payMember: false }]).limits).toEqual([
+      { slot: 1, text: '50', payMember: false },
+    ])
   })
 
   it('sends no date when the field is empty', () => {

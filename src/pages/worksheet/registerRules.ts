@@ -4,6 +4,7 @@
 import { isoToDmy, S } from '../case/caseShared'
 import { toUpdateRequest } from './adjustmentRules'
 import type { PaymentValues } from './adjustmentRules'
+import type { LimitEdit } from './limitEditRules'
 import type { CalculationLine, CalculationSummary } from './registrationRules'
 
 export interface RegisterInvoice {
@@ -75,6 +76,15 @@ export interface RegisterForm {
   states: string[]
   paymentModes: string[]
   blocked: string | null
+  limitsEditable: boolean
+}
+
+/** The worksheet worked out again with the limits typed into the grid. */
+export interface RegisterCalculation {
+  lines: CalculationLine[]
+  summary: CalculationSummary | null
+  dueToMember: number
+  notes: string[]
 }
 
 export interface RegisterResult {
@@ -109,9 +119,9 @@ export function registerValuesOf(d: RegisterDefaults): PaymentValues {
   }
 }
 
-/** The request body of the Register button: the status chosen, the payment details and whether the user has answered "Are you sure?" with yes. */
-export function toRegisterRequest(status: string, v: PaymentValues, confirmed: boolean) {
-  return { worksheetStatus: status, payment: toUpdateRequest(v), confirmed }
+/** The request body of the Register button: the status chosen, the payment details, the limits typed into the grid and whether the user has answered "Are you sure?" with yes. */
+export function toRegisterRequest(status: string, v: PaymentValues, confirmed: boolean, limits: readonly LimitEdit[] = []) {
+  return { worksheetStatus: status, payment: toUpdateRequest(v), confirmed, limits: [...limits] }
 }
 
 /** What to tell the user after the save: the worksheet, the excess letter and the member's limit when something was done to them. */

@@ -51,6 +51,8 @@ export interface EnquiryBenefit {
   benefit: string
   days: string | null
   limit: number | null
+  /** The limit as saved in ClaimLimit: an amount, FULL, a percentage or a dash. */
+  limitText: string | null
   actual: number | null
   approved: number | null
   hospital: number | null
@@ -346,7 +348,7 @@ export function worksheetExport(result: EnquiryResult): ExportSpec {
   const line = (b: EnquiryBenefit): ExportBenefitLine => ({
     benefit: b.benefit,
     days: b.days ?? '',
-    limit: amountText(b.limit),
+    limit: b.limitText?.trim() ?? '',
     actual: amountText(b.actual),
     approved: amountText(b.approved),
     hospital: amountText(b.hospital),
@@ -365,7 +367,7 @@ export function worksheetExport(result: EnquiryResult): ExportSpec {
   const benefitColumns: ExportColumn<ExportBenefitLine>[] = [
     { label: 'Benefits', value: (r) => r.benefit },
     { label: 'Days/Mths', value: (r) => r.days },
-    { label: 'Limit', value: (r) => r.limit, numeric: true },
+    { label: 'Limit', value: (r) => r.limit },
     { label: 'Actual', value: (r) => r.actual, numeric: true },
     { label: 'Approved', value: (r) => r.approved, numeric: true },
     { label: 'Payable to Hosp', value: (r) => r.hospital, numeric: true },

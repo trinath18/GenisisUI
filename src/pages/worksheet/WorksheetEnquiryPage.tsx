@@ -17,6 +17,8 @@ import { isScanCode, resolveScanCode } from '../../lib/scanCodes'
 import { api, errorMessage } from '../../api/client'
 import { EnquiryCaseDialog } from './EnquiryCaseDialog'
 import { AdjustmentEditor } from './AdjustmentEditor'
+import { AdjustmentWorksheetTab } from './AdjustmentWorksheet'
+import { isSingleVersion } from './adjustmentRules'
 import { InvoicesTab, LgTab, NotCoveredTab, PaymentPanel, RemarksTab, TopupTab, WorksheetTab } from './EnquiryTabs'
 import { claimTypeOptions, disabilityText, exGratiaOptions, showsBordxInd, versionOptions, worksheetExport } from './enquiryRules'
 import type { EnquiryResult } from './enquiryRules'
@@ -99,7 +101,11 @@ export function WorksheetEnquiryPage({ adjust = false }: { adjust?: boolean }) {
   const panels = result
     ? [
         <InvoicesTab key="invoices" result={result} disability={disability} icdCodes={icdCodes} />,
-        <WorksheetTab key="worksheet" result={result} />,
+        adjust && isSingleVersion(result.selectedVersion) ? (
+          <AdjustmentWorksheetTab key={`worksheet-${result.header.caseNo}-${result.selectedVersion}`} result={result} onSaved={() => void enquiry.refetch()} />
+        ) : (
+          <WorksheetTab key="worksheet" result={result} />
+        ),
         <NotCoveredTab key="notcovered" invoices={result.invoices} />,
         <TopupTab key="topup" header={result.header} />,
         <RemarksTab key="remarks" others={result.others} />,
@@ -111,7 +117,9 @@ export function WorksheetEnquiryPage({ adjust = false }: { adjust?: boolean }) {
     <PageShell
       title={adjust ? 'Worksheet Adjustment' : 'Worksheet Enquiry'}
       subtitle={
-        adjust ? "Show a case's saved worksheet and change its payment details and remarks." : "Show a case's saved worksheet. Nothing can be changed here."
+        adjust
+          ? "Show a case's saved worksheet and change its limits, payment details and remarks."
+          : "Show a case's saved worksheet. Nothing can be changed here."
       }
     >
       <form onSubmit={go} noValidate className="screen-form">
