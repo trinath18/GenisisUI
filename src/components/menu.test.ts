@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anyGroupOpen, containsRoute, menuButtonStep, menuSections, menuTrail, toggleGroup, visibleMenu } from './menu'
+import { containsRoute, menuButtonLabel, menuOf, menuSections, menuTrail, toggleGroup, visibleMenu } from './menu'
 import type { MenuNode, MenuSection } from './menu'
 
 const sections: MenuSection[] = [
@@ -20,7 +20,18 @@ const labels = (nodes: MenuNode[]): unknown[] => nodes.map((n) => (n.kind === 'l
 describe('the FIS-style menu', () => {
   it('nests each sub-menu in its section and leaves out what the user may not open', () => {
     const tree = visibleMenu(sections, (p) => p === 1)
-    expect(labels(tree)).toEqual([{ Case: [{ 'Case Workflow': ['Registration'] }, 'Listing', { Exports: ['Case ASCII'] }] }])
+    expect(labels(tree)).toEqual([{ Case: [{ 'Case Workflow': ['Registration'] }, 'Listing', { Exports: ['Case ASCII'] }] }, { Payment: [] }])
+  })
+
+  it('keeps a menu or sub-menu the user may open nothing of, greyed out', () => {
+    const tree = visibleMenu(sections, (p) => p === 2)
+    const [caseGroup, payment] = tree
+    expect(payment).toEqual({ kind: 'group', label: 'Payment', children: [], disabled: true })
+    expect(caseGroup.kind === 'group' && caseGroup.disabled).toBeFalsy()
+    const [workflow, exports] = caseGroup.kind === 'group' ? caseGroup.children : []
+    expect(workflow).toMatchObject({ label: 'Case Workflow', disabled: false, children: [{ label: 'Enquiry' }] })
+    expect(exports).toMatchObject({ label: 'Exports', disabled: true, children: [] })
+    expect(visibleMenu(sections, () => false).every((n) => n.kind === 'group' && n.disabled)).toBe(true)
   })
 
   it('shows everything to a user with every right, in the desktop top-menu order', () => {
@@ -91,23 +102,21 @@ describe('the menu trail', () => {
   })
 })
 
-describe('the menu button (three lines)', () => {
+describe('the menu panel', () => {
   const tree: MenuNode[] = [
     { kind: 'group', label: 'Case', children: [{ kind: 'link', label: 'Enquiry', to: '/case/enquiry' }] },
+    { kind: 'group', label: 'Payment', children: [], disabled: true },
     { kind: 'group', label: 'Maintenance', children: [{ kind: 'link', label: 'Plan', to: '/maintenance/plan' }] },
   ]
 
-  it('sees a group open when the user opened it or it holds the page shown', () => {
-    expect(anyGroupOpen(tree, {}, '/home')).toBe(false)
-    expect(anyGroupOpen(tree, { Case: true }, '/home')).toBe(true)
-    expect(anyGroupOpen(tree, {}, '/maintenance/plan')).toBe(true)
-    expect(anyGroupOpen(tree, { Maintenance: false }, '/maintenance/plan')).toBe(false)
+  it('names the main menu that holds the page shown, for the Menu frame and the highlight', () => {
+    expect(menuOf(tree, '/maintenance/plan')).toBe('Maintenance')
+    expect(menuOf(tree, '/case/enquiry/1')).toBe('Case')
+    expect(menuOf(tree, '/main-menu')).toBeNull()
   })
 
-  it('closes the groups first, then hides the menu, then shows it again', () => {
-    expect(menuButtonStep(true, true)).toBe('collapse')
-    expect(menuButtonStep(true, false)).toBe('hide')
-    expect(menuButtonStep(false, false)).toBe('show')
-    expect(menuButtonStep(false, true)).toBe('show')
+  it('says what the three lines do', () => {
+    expect(menuButtonLabel(true)).toBe('Hide menu')
+    expect(menuButtonLabel(false)).toBe('Show menu')
   })
 })

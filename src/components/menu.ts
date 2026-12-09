@@ -1,5 +1,6 @@
-// The sidebar menu, laid out like Genesis FIS (layout/MenuTree there): the desktop's top menus in their order, each a group that opens and closes, with the items of a
-// sub-menu (the `group` of an item) in a nested group. Items the user has no right to are left out, and a group with nothing left disappears.
+// The sidebar menu: the desktop's top menus in their order down the left. Clicking one opens the Menu frame beside it with that menu's items, the items of a
+// sub-menu (the `group` of an item) in a nested group (Amendment No. 14). Items the user has no right to are left out; a menu or sub-menu with none left is
+// shown greyed out rather than taken away.
 
 import { Access } from '../auth/access'
 
@@ -18,7 +19,8 @@ export interface MenuSection {
   items: MenuItem[]
 }
 
-export type MenuNode = { kind: 'link'; label: string; to: string } | { kind: 'group'; label: string; children: MenuNode[] }
+/** A link, or a group of links; a group the user has no right to any screen of is `disabled` (shown greyed out, with no children). */
+export type MenuNode = { kind: 'link'; label: string; to: string } | { kind: 'group'; label: string; children: MenuNode[]; disabled?: boolean }
 
 export const menuSections: MenuSection[] = [
   {
@@ -205,27 +207,34 @@ export const menuSections: MenuSection[] = [
   },
 ]
 
-/** The tree the user may see: each section a group, its sub-menus nested groups. */
+/**
+ * The tree the user sees: each section a group, its sub-menus nested groups, holding the screens the user may open. A section or sub-menu with no screen the
+ * user may open stays in the tree, disabled and empty, so it can be shown greyed out.
+ */
 export function visibleMenu(sections: MenuSection[], hasAccess: (position: number) => boolean): MenuNode[] {
-  const tree: MenuNode[] = []
-  for (const section of sections) {
+  return sections.map((section) => {
     const children: MenuNode[] = []
-    let sub = null as { label: string; children: MenuNode[] } | null
-    for (const item of section.items.filter((i) => hasAccess(i.access))) {
+    let sub = null as Extract<MenuNode, { kind: 'group' }> | null
+    for (const item of section.items) {
+      const allowed = hasAccess(item.access)
       const link: MenuNode = { kind: 'link', label: item.label, to: item.to }
       if (!item.group) {
         sub = null
-        children.push(link)
-      } else if (sub?.label === item.group) {
-        sub.children.push(link)
+        if (allowed) children.push(link)
       } else {
-        sub = { label: item.group, children: [link] }
-        children.push({ kind: 'group', ...sub })
+        if (sub?.label !== item.group) {
+          sub = { kind: 'group', label: item.group, children: [], disabled: true }
+          children.push(sub)
+        }
+        if (allowed) {
+          sub.children.push(link)
+          sub.disabled = false
+        }
       }
     }
-    if (children.length > 0) tree.push({ kind: 'group', label: section.label, children })
-  }
-  return tree
+    const usable = children.some((c) => c.kind === 'link' || !c.disabled)
+    return usable ? { kind: 'group', label: section.label, children } : { kind: 'group', label: section.label, children: [], disabled: true }
+  })
 }
 
 /** Where a screen sits in the menu ("Case", "Case Workflow", "Tracking"), or null for a screen not in the menu. */
@@ -241,15 +250,6 @@ export function menuTrail(path: string, sections: MenuSection[]): string[] | nul
 export function containsRoute(node: MenuNode, pathname: string): boolean {
   if (node.kind === 'link') return pathname === node.to || pathname.startsWith(`${node.to}/`)
   return node.children.some((c) => containsRoute(c, pathname))
-}
-
-/** Whether any group of the menu is open as drawn (a group the user has not opened or closed is open when it holds the page shown). */
-export function anyGroupOpen(nodes: MenuNode[], open: Record<string, boolean>, pathname: string, prefix = ''): boolean {
-  return nodes.some((n) => {
-    if (n.kind !== 'group') return false
-    const path = prefix ? `${prefix}/${n.label}` : n.label
-    return open[path] ?? containsRoute(n, pathname)
-  })
 }
 
 /** Every group of the menu, by the path the menu state keys it with ("Case", "Maintenance/Security"). */
@@ -275,13 +275,10 @@ export function toggleGroup(nodes: MenuNode[], open: Record<string, boolean>, pa
   return next
 }
 
-/**
- * What the top bar's menu button (three lines) does next: with any group open it closes them all, leaving just the Main Menu;
- * pressed again it hides the menu; with the menu hidden it shows it again, every group closed (just the Main Menu).
- */
-export function menuButtonStep(shown: boolean, groupOpen: boolean): 'collapse' | 'hide' | 'show' {
-  if (!shown) return 'show'
-  return groupOpen ? 'collapse' : 'hide'
-}
+/** The top bar's menu button (three lines): it shows the menu panel, or hides it. */
+export const menuButtonLabel = (shown: boolean) => (shown ? 'Hide menu' : 'Show menu')
 
-export const menuButtonLabel = { collapse: 'Close all menu groups', hide: 'Hide menu', show: 'Show menu' } as const
+/** The main menu whose items the Menu frame shows for the page at `pathname` (the one that holds it), or null. */
+export function menuOf(nodes: MenuNode[], pathname: string): string | null {
+  return nodes.find((n) => n.kind === 'group' && containsRoute(n, pathname))?.label ?? null
+}
