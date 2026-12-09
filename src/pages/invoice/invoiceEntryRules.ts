@@ -14,6 +14,8 @@ export interface InvoiceField {
   computed: boolean
   frame: string | null
   tax: string | null
+  /** The sum is worked out only when a part is not zero (hospital supplies and services: its detail is saved as zeros when none was entered). */
+  sumOfNonZero?: boolean
 }
 
 export interface InvoiceOption {
@@ -239,8 +241,18 @@ export function isEditable(field: InvoiceField, header: Pick<InvoiceCaseHeader, 
   if (field.frame === 'S' && modality === 'N') return false
   if (field.frame === 'N' && modality === 'S') return false
   // a sum is typed only while none of its parts has a value; otherwise it is the parts added up
-  if (field.sumOf && field.sumOf.some((k) => (amounts[k] ?? '').trim() !== '')) return false
+  if (hasParts(field, amounts)) return false
   return true
+}
+
+/** Whether a sum is its parts added up: a part has a value (for hospital supplies and services, a value other than zero). */
+export function hasParts(field: Pick<InvoiceField, 'sumOf' | 'sumOfNonZero'>, amounts: Record<string, string>): boolean {
+  if (!field.sumOf) return false
+  return field.sumOf.some((k) => {
+    const t = (amounts[k] ?? '').replace(/,/g, '').trim()
+    if (t === '') return false
+    return !field.sumOfNonZero || (t !== '-' && Number(t) !== 0)
+  })
 }
 
 /** The fields grouped by their section, in the order the form lists them. */

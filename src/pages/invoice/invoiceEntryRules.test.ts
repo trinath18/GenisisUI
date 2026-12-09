@@ -4,6 +4,7 @@ import {
   cleanAmount,
   emptyValues,
   firstProblem,
+  hasParts,
   isEditable,
   messages,
   needsHospitalConfirmation,
@@ -197,6 +198,14 @@ describe('which fields can be typed in', () => {
     const sum = field({ sumOf: ['A', 'B'] })
     expect(isEditable(sum, { planCode: 'BV18', modality: 'S' }, { A: '', B: ' ' })).toBe(true)
     expect(isEditable(sum, { planCode: 'BV18', modality: 'S' }, { A: '', B: '3' })).toBe(false)
+    expect(isEditable(sum, { planCode: 'BV18', modality: 'S' }, { A: '0.00' })).toBe(false)
+  })
+  it('lets hospital supplies and services be typed while its detail is empty or zero, and adds the detail up otherwise', () => {
+    const services = field({ sumOf: ['P', 'M'], sumOfNonZero: true })
+    expect(isEditable(services, { planCode: 'BV18', modality: 'S' }, { P: '0.00', M: '' })).toBe(true)
+    expect(isEditable(services, { planCode: 'BV18', modality: 'S' }, { P: '0.00', M: '1,221.00' })).toBe(false)
+    expect(hasParts(services, { P: '-', M: '0' })).toBe(false)
+    expect(hasParts(services, { P: '-5' })).toBe(true)
   })
 })
 

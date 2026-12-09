@@ -15,6 +15,7 @@ import {
   cleanAmount,
   firstProblem,
   genericProviders,
+  hasParts,
   isEditable,
   messages,
   needsHospitalConfirmation,
@@ -87,7 +88,7 @@ export function InvoiceEntryForm({ header, fields, lookups, initial, index, onSa
         for (const f of fields) {
           if (!f.computed && !f.sumOf) continue
           const next = shown(done.amounts[f.key], f.kind)
-          if (f.computed || f.sumOf?.some((k) => (typed[k] ?? '').trim() !== '')) {
+          if (f.computed || hasParts(f, typed)) {
             if ((typed[f.key] ?? '') !== next) setValue(`amounts.${f.key}`, next)
           }
         }
