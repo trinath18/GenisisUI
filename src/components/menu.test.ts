@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anyGroupOpen, containsRoute, menuButtonStep, menuSections, menuTrail, visibleMenu } from './menu'
+import { anyGroupOpen, containsRoute, menuButtonStep, menuSections, menuTrail, toggleGroup, visibleMenu } from './menu'
 import type { MenuNode, MenuSection } from './menu'
 
 const sections: MenuSection[] = [
@@ -50,6 +50,33 @@ describe('the FIS-style menu', () => {
     expect(containsRoute(caseGroup, '/case/enquiry/123')).toBe(true)
     expect(containsRoute(caseGroup, '/case/enquiry-other')).toBe(false)
     expect(containsRoute(caseGroup, '/payment/x')).toBe(false)
+  })
+})
+
+describe('opening a group', () => {
+  const tree: MenuNode[] = [
+    { kind: 'group', label: 'Case', children: [{ kind: 'link', label: 'Enquiry', to: '/case/enquiry' }] },
+    { kind: 'group', label: 'Invoice', children: [{ kind: 'link', label: 'Processing', to: '/invoice/processing' }] },
+    {
+      kind: 'group',
+      label: 'Maintenance',
+      children: [
+        { kind: 'group', label: 'Security', children: [{ kind: 'link', label: 'Department', to: '/m/s/d' }] },
+        { kind: 'group', label: 'Accounts', children: [{ kind: 'link', label: 'Accounts', to: '/m/a' }] },
+      ],
+    },
+  ]
+  it('closes every other main menu', () => {
+    const open = toggleGroup(tree, { Case: true }, 'Invoice', false)
+    expect(open).toMatchObject({ Case: false, Invoice: true, Maintenance: false, 'Maintenance/Security': false })
+  })
+  it('keeps the menu a sub-menu sits in open and closes its other sub-menus', () => {
+    const open = toggleGroup(tree, { Maintenance: true, 'Maintenance/Accounts': true }, 'Maintenance/Security', false)
+    expect(open).toMatchObject({ Case: false, Invoice: false, Maintenance: true, 'Maintenance/Security': true, 'Maintenance/Accounts': false })
+  })
+  it('leaves the sub-menus of the menu opened to the page shown, and closing closes only the group', () => {
+    expect(toggleGroup(tree, { 'Maintenance/Security': true }, 'Maintenance', false)).not.toHaveProperty('Maintenance/Security')
+    expect(toggleGroup(tree, { Case: true, Invoice: true }, 'Invoice', true)).toEqual({ Case: true, Invoice: false })
   })
 })
 

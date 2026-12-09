@@ -162,17 +162,20 @@ export function InvoiceMemberAccountingPage() {
             </>
           }
         >
-          <fieldset>
-            <legend>Selection Criteria</legend>
-            <SelectField label="Print Status" required blank={false} options={printStatusOptions} error={errors.printStatus} {...register('printStatus')} />
-            <ComboField label="Payor" options={payorOptions} {...register('payor')} />
-          </fieldset>
+          {/* the criteria and the A/C period side by side, so the period does not take a row of its own (Amendment No. 13) */}
+          <div className="fieldset-row">
+            <fieldset>
+              <legend>Selection Criteria</legend>
+              <SelectField label="Print Status" required blank={false} options={printStatusOptions} error={errors.printStatus} {...register('printStatus')} />
+              <ComboField label="Payor" options={payorOptions} {...register('payor')} />
+            </fieldset>
 
-          <fieldset>
-            <legend>For Update A/C Period</legend>
-            <SelectField label="A/C Period Mth" options={periodMonthOptions} error={errors.periodMonth} {...register('periodMonth')} />
-            <SelectField label="A/C Period Yr" options={years} error={errors.periodYear} {...register('periodYear')} />
-          </fieldset>
+            <fieldset>
+              <legend>For Update A/C Period</legend>
+              <SelectField label="A/C Period Mth" options={periodMonthOptions} error={errors.periodMonth} {...register('periodMonth')} />
+              <SelectField label="A/C Period Yr" options={years} error={errors.periodYear} {...register('periodYear')} />
+            </fieldset>
+          </div>
 
           <ActionBar label="Invoice MBM accounting actions">
             <Button variant="primary" type="submit" busy={busy} busyLabel="Working…">

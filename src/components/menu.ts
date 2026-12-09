@@ -51,21 +51,22 @@ export const menuSections: MenuSection[] = [
     ],
   },
   {
+    // Case without sub-menus, four items renamed (Amendment No. 13); the desktop grouped them as Case Workflow, Review & Listing, Transfers & Reference and Exports.
     label: 'Case',
     items: [
-      { to: '/case/registration', label: 'Registration', access: Access.CaseRegistration, group: 'Case Workflow' },
-      { to: '/case/adjustment', label: 'Adjustment', access: Access.CaseAdjustment, group: 'Case Workflow' },
-      { to: '/case/enquiry', label: 'Enquiry', access: Access.CaseEnquiry, group: 'Case Workflow' },
-      { to: '/case/tracking', label: 'Tracking', access: Access.CaseTracking, group: 'Case Workflow' },
-      { to: '/case/listing', label: 'Inpatient Case Listing', access: Access.CaseListing, group: 'Review & Listing' },
-      { to: '/case/audit-review', label: 'Audit Review', access: Access.CaseAuditReview, group: 'Review & Listing' },
-      { to: '/case/pay-claim', label: 'Pay & Claim', access: Access.CasePayClaim, group: 'Review & Listing' },
-      { to: '/case/non-disclosure', label: 'Non-Disclosure Info', access: Access.CaseNonDisclosure, group: 'Review & Listing' },
-      { to: '/case/transfer', label: 'Case Transfer', access: Access.CaseTransfer, group: 'Transfers & Reference' },
-      { to: '/case/panel-hospitals', label: 'Panel Hospitals', access: Access.PanelHospitals, group: 'Transfers & Reference' },
-      { to: '/case/mma-cpt', label: 'MMA / CPT', access: Access.MmaCpt, group: 'Transfers & Reference' },
-      { to: '/case/claim-ascii', label: 'Claim ASCII', access: Access.ClaimAscii, group: 'Exports' },
-      { to: '/case/case-ascii', label: 'Case ASCII', access: Access.CaseAscii, group: 'Exports' },
+      { to: '/case/registration', label: 'Registration', access: Access.CaseRegistration },
+      { to: '/case/adjustment', label: 'Adjustment', access: Access.CaseAdjustment },
+      { to: '/case/enquiry', label: 'Enquiry', access: Access.CaseEnquiry },
+      { to: '/case/tracking', label: 'Tracking', access: Access.CaseTracking },
+      { to: '/case/listing', label: 'Inpatient Case Listing', access: Access.CaseListing },
+      { to: '/case/audit-review', label: 'Audit Review', access: Access.CaseAuditReview },
+      { to: '/case/pay-claim', label: 'Pay & Claim', access: Access.CasePayClaim },
+      { to: '/case/non-disclosure', label: 'Non-Disclosure Info', access: Access.CaseNonDisclosure },
+      { to: '/case/transfer', label: 'Case Transfer', access: Access.CaseTransfer },
+      { to: '/case/panel-hospitals', label: 'Panel Hospital Listing', access: Access.PanelHospitals },
+      { to: '/case/mma-cpt', label: 'MMA / CPT Check', access: Access.MmaCpt },
+      { to: '/case/claim-ascii', label: 'Export Claim ASCII', access: Access.ClaimAscii },
+      { to: '/case/case-ascii', label: 'Export Case ASCII', access: Access.CaseAscii },
     ],
   },
   {
@@ -249,6 +250,29 @@ export function anyGroupOpen(nodes: MenuNode[], open: Record<string, boolean>, p
     const path = prefix ? `${prefix}/${n.label}` : n.label
     return open[path] ?? containsRoute(n, pathname)
   })
+}
+
+/** Every group of the menu, by the path the menu state keys it with ("Case", "Maintenance/Security"). */
+export function groupPaths(nodes: MenuNode[], prefix = ''): string[] {
+  return nodes.flatMap((n) => {
+    if (n.kind !== 'group') return []
+    const path = prefix ? `${prefix}/${n.label}` : n.label
+    return [path, ...groupPaths(n.children, path)]
+  })
+}
+
+/**
+ * The groups' open state after the user clicked the group at `path`. Closing it closes only it. Opening it closes every other group (Amendment
+ * No. 13: one main menu open at a time), keeps the groups it sits in open, and leaves the groups inside it to follow the page shown.
+ */
+export function toggleGroup(nodes: MenuNode[], open: Record<string, boolean>, path: string, isOpen: boolean): Record<string, boolean> {
+  if (isOpen) return { ...open, [path]: false }
+  const next: Record<string, boolean> = {}
+  for (const p of groupPaths(nodes)) {
+    if (p === path || path.startsWith(`${p}/`)) next[p] = true
+    else if (!p.startsWith(`${path}/`)) next[p] = false
+  }
+  return next
 }
 
 /**

@@ -9,7 +9,7 @@ import { Icon } from './icons'
 import { ErrorBoundary } from './ErrorBoundary'
 import { HelpPanel } from './HelpPanel'
 import { NotifyHost } from './notify'
-import { anyGroupOpen, containsRoute, menuButtonLabel, menuButtonStep, menuSections, menuTrail, visibleMenu } from './menu'
+import { anyGroupOpen, containsRoute, groupPaths, menuButtonLabel, menuButtonStep, menuSections, menuTrail, toggleGroup, visibleMenu } from './menu'
 import type { MenuNode } from './menu'
 import { closeTab, HOME_PATH, MAIN_MENU_PATH, openTab, tabTitle } from './pageTabs'
 import type { PageTab } from './pageTabs'
@@ -55,15 +55,6 @@ function saveTabs(state: TabsState) {
   } catch {
     // storage unavailable: the tabs last until the page is reloaded
   }
-}
-
-/** Every group of the menu, by the path the menu state keys it with. */
-function groupPaths(nodes: MenuNode[], prefix = ''): string[] {
-  return nodes.flatMap((n) => {
-    if (n.kind !== 'group') return []
-    const path = prefix ? `${prefix}/${n.label}` : n.label
-    return [path, ...groupPaths(n.children, path)]
-  })
 }
 
 /**
@@ -196,7 +187,12 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
     const isOpen = state.open[path] ?? containsRoute(node, pathname)
     return (
       <div key={path} className={`menu-group depth-${depth}`}>
-        <button type="button" className="menu-group-head" aria-expanded={isOpen} onClick={() => save({ ...state, open: { ...state.open, [path]: !isOpen } })}>
+        <button
+          type="button"
+          className="menu-group-head"
+          aria-expanded={isOpen}
+          onClick={() => save({ ...state, open: toggleGroup(tree, state.open, path, isOpen) })}
+        >
           <span>{node.label}</span>
           <Icon name={isOpen ? 'chevUp' : 'chevDown'} size={16} />
         </button>
