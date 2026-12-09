@@ -31,6 +31,7 @@ describe('the FIS-style menu', () => {
       'Case',
       'Invoice',
       'Worksheet',
+      'Accounts & Tracking',
       'Authorize Claims',
       'Claim Bordx',
       'Finance',
@@ -57,6 +58,9 @@ describe('the menu trail', () => {
     expect(menuTrail('/membership/enquiry', menuSections)).toEqual(['Membership', 'Enquiry'])
     expect(menuTrail('/maintenance/security/department', menuSections)).toEqual(['Maintenance', 'Security', 'Department'])
     expect(menuTrail('/nowhere', menuSections)).toBeNull()
+    expect(menuTrail('/worksheet/registration', menuSections)).toEqual(['Worksheet', 'WS Registration'])
+    expect(menuTrail('/worksheet/tracking', menuSections)).toEqual(['Accounts & Tracking', 'WS Tracking'])
+    expect(menuTrail('/posting/invoice-hospital', menuSections)).toEqual(['Posting', 'Hospital Invoice'])
   })
 })
 

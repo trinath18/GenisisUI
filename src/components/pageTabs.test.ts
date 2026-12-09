@@ -7,6 +7,8 @@ describe('the page tabs', () => {
     expect(tabTitle('/membership/enquiry', menuSections)).toBe('Membership Enquiry')
     expect(tabTitle('/case/enquiry', menuSections)).toBe('Case Enquiry')
     expect(tabTitle('/worksheet/enquiry', menuSections)).toBe('Worksheet Enquiry')
+    expect(tabTitle('/worksheet/send-to-accounts', menuSections)).toBe('Worksheet Send to A/C')
+    expect(tabTitle('/posting/invoice-hospital', menuSections)).toBe('Posting Hospital Invoice')
     expect(tabTitle('/somewhere/pay-claim', menuSections)).toBe('Somewhere Pay Claim')
   })
 

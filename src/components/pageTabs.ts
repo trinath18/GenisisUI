@@ -21,6 +21,7 @@ export function tabTitle(path: string, sections: MenuSection[]): string {
   for (const section of sections) {
     const item = section.items.find((i) => i.to === path)
     if (!item) continue
+    if (item.tab) return item.tab
     const first = section.label.split(' ')[0].toLowerCase()
     return item.label.toLowerCase().includes(first) ? item.label : `${section.label} ${item.label}`
   }

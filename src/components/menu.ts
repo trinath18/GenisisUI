@@ -9,6 +9,8 @@ export interface MenuItem {
   access: number
   /** The desktop sub-menu the item sits in (consecutive items with the same group form one sub-menu). */
   group?: string
+  /** The caption of the item's tab when its label does not say it well ("WS Registration" opens as "Worksheet Registration"). */
+  tab?: string
 }
 
 export interface MenuSection {
@@ -77,14 +79,20 @@ export const menuSections: MenuSection[] = [
     ],
   },
   {
+    // Worksheet and Accounts & Tracking without sub-menus, the items named WS (Amendment No. 12); the desktop had both as sub-menus of Worksheet.
     label: 'Worksheet',
     items: [
-      { to: '/worksheet/registration', label: 'Registration', access: Access.WorksheetRegistration, group: 'Worksheet Workflow' },
-      { to: '/worksheet/adjustment', label: 'Adjustment', access: Access.WorksheetAdjustment, group: 'Worksheet Workflow' },
-      { to: '/worksheet/enquiry', label: 'Enquiry', access: Access.WorksheetEnquiry, group: 'Worksheet Workflow' },
-      { to: '/worksheet/send-to-accounts', label: 'Send to A/C', access: Access.WorksheetSendToAccounts, group: 'Accounts & Tracking' },
-      { to: '/worksheet/send-to-ar', label: 'Send to A/R', access: Access.WorksheetSendToAr, group: 'Accounts & Tracking' },
-      { to: '/worksheet/tracking', label: 'Tracking', access: Access.WorksheetTracking, group: 'Accounts & Tracking' },
+      { to: '/worksheet/registration', label: 'WS Registration', access: Access.WorksheetRegistration, tab: 'Worksheet Registration' },
+      { to: '/worksheet/adjustment', label: 'WS Adjustment', access: Access.WorksheetAdjustment, tab: 'Worksheet Adjustment' },
+      { to: '/worksheet/enquiry', label: 'WS Enquiry', access: Access.WorksheetEnquiry, tab: 'Worksheet Enquiry' },
+    ],
+  },
+  {
+    label: 'Accounts & Tracking',
+    items: [
+      { to: '/worksheet/send-to-accounts', label: 'WS Send to A/C', access: Access.WorksheetSendToAccounts, tab: 'Worksheet Send to A/C' },
+      { to: '/worksheet/send-to-ar', label: 'WS Send to A/R', access: Access.WorksheetSendToAr, tab: 'Worksheet Send to A/R' },
+      { to: '/worksheet/tracking', label: 'WS Tracking', access: Access.WorksheetTracking, tab: 'Worksheet Tracking' },
     ],
   },
   {
@@ -167,11 +175,11 @@ export const menuSections: MenuSection[] = [
     ],
   },
   {
-    // Posting > Invoice: Hospital here; Member is Finance > SUN Posting (the same form, listed as another door).
+    // The desktop's Posting > Invoice > Hospital and Member, without the sub-menu (Amendment No. 12). Member Invoice is Finance > SUN Posting (the same form, listed as another door).
     label: 'Posting',
     items: [
-      { to: '/posting/invoice-hospital', label: 'Hospital', access: Access.PostingInvoiceHospital, group: 'Invoice' },
-      { to: '/finance/sun-posting', label: 'Member', access: Access.FinanceSunPosting, group: 'Invoice' },
+      { to: '/posting/invoice-hospital', label: 'Hospital Invoice', access: Access.PostingInvoiceHospital },
+      { to: '/finance/sun-posting', label: 'Member Invoice', access: Access.FinanceSunPosting },
     ],
   },
   {
