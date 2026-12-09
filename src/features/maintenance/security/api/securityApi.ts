@@ -1,5 +1,6 @@
 import { api } from '../../../../api/client'
 import type { Department, PermissionUserRequest, RoleUserRequest, SecurityLookups, UserDetail, UserSummary } from '../types'
+import type { UserSearch } from '../userSearch'
 
 const BASE_URL = '/api/maintenance/security'
 const enc = encodeURIComponent
@@ -15,7 +16,7 @@ export const securityApi = {
   updateDepartment: (code: string, description: string) => api.put(`${BASE_URL}/departments/${enc(code)}`, { code, description }),
   deleteDepartment: (code: string) => api.delete(`${BASE_URL}/departments/${enc(code)}`),
 
-  users: async (search: string) => (await api.get<UserSummary[]>(`${BASE_URL}/users`, { params: search.trim() ? { search: search.trim() } : {} })).data,
+  users: async (search: UserSearch) => (await api.get<UserSummary[]>(`${BASE_URL}/users`, { params: search })).data,
   user: async (code: string) => (await api.get<UserDetail>(`${BASE_URL}/users/${enc(code)}`)).data,
   lookups: async () => (await api.get<SecurityLookups>(`${BASE_URL}/users/lookups`)).data,
   deleteUser: (code: string) => api.delete(`${BASE_URL}/users/${enc(code)}`),
@@ -28,7 +29,7 @@ export const securityApi = {
 
 export const securityKeys = {
   departments: ['security', 'departments'] as const,
-  users: (search: string) => ['security', 'users', search] as const,
+  users: (search: UserSearch) => ['security', 'users', search] as const,
   user: (code: string | null) => ['security', 'user', code] as const,
   lookups: ['security', 'lookups'] as const,
 }

@@ -9,6 +9,8 @@ import { securityApi, securityKeys } from '../api/securityApi'
 import { AccessMatrixEditor } from '../components/AccessMatrixEditor'
 import type { CodeOption } from '../../../../components/common/CodeSelect'
 import type { CodeName, PermissionUserRequest, UserDetail } from '../types'
+import { describeSearch, searchOf } from '../userSearch'
+import type { UserSearch } from '../userSearch'
 import { Button } from '../../../../components/Button'
 
 const LOOKUPS_STALE_MS = 10 * 60_000
@@ -60,12 +62,13 @@ interface UserSecurityScreenProps {
 /**
  * Maintenance > Security > Role Management (legacy frmUserMaintenance) and User Permission (frmUserPermissionMaintenance).
  * Stored passwords are never shown: a blank password keeps the current one, and a new one must be changed at the next sign-in.
+ * Outside Add and Edit the user's ID, LG ID, name, department and service provider boxes are the users list's search: Search lists the
+ * users matching what is typed in them (the desktop searched the user ID from a box of its own).
  */
 export function UserSecurityScreen({ mode }: UserSecurityScreenProps) {
   const permission = mode === 'permission'
   const client = useQueryClient()
-  const [search, setSearch] = useState('')
-  const [applied, setApplied] = useState('')
+  const [applied, setApplied] = useState<UserSearch>({})
   const [selected, setSelected] = useState<string | null>(null)
   const [editing, setEditing] = useState<'add' | 'edit' | null>(null)
   const [form, setForm] = useState<PermissionUserRequest>(blank)
@@ -86,7 +89,15 @@ export function UserSecurityScreen({ mode }: UserSecurityScreenProps) {
     setForm(blank())
   }
   const refresh = () => client.invalidateQueries({ queryKey: ['security', 'users'] })
-  const set = (key: keyof PermissionUserRequest) => (value: string) => setForm((f) => ({ ...f, [key]: value }))
+  const set = (key: keyof PermissionUserRequest) => (value: string) => {
+    // typed outside Add and Edit, the boxes are search criteria: the form no longer shows the user picked
+    if (editing === null) setSelected(null)
+    setForm((f) => ({ ...f, [key]: value }))
+  }
+  const runSearch = () => {
+    setSelected(null)
+    setApplied(searchOf(form))
+  }
 
   const save = useMutation({
     mutationFn: () => (permission ? securityApi.savePermission(form, editing === 'add') : securityApi.saveRole(form, editing === 'add')),
@@ -107,6 +118,7 @@ export function UserSecurityScreen({ mode }: UserSecurityScreenProps) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (editing === null) return runSearch()
     if (await ask('Do you want to save the record?')) save.mutate()
   }
   const onDelete = async () => {
@@ -121,6 +133,9 @@ export function UserSecurityScreen({ mode }: UserSecurityScreenProps) {
       </p>
     )
   const locked = editing === null
+  // the boxes that can be searched on stay open outside Add and Edit
+  const searchable = !save.isPending
+  const searched = describeSearch(applied, permission)
   const failure = save.error ?? remove.error ?? detail.error
   return (
     <section>
@@ -129,15 +144,15 @@ export function UserSecurityScreen({ mode }: UserSecurityScreenProps) {
         <fieldset>
           <legend>User</legend>
           <FormField label="User ID">
-            <input value={form.code} maxLength={CODE_MAX} disabled={editing !== 'add'} onChange={(e) => set('code')(e.target.value.toUpperCase())} />
+            <input value={form.code} maxLength={CODE_MAX} disabled={editing === 'edit' || !searchable} onChange={(e) => set('code')(e.target.value.toUpperCase())} />
           </FormField>
           {permission && (
             <FormField label="User LG ID">
-              <input value={form.lgCode} maxLength={LG_MAX} disabled={locked} onChange={(e) => set('lgCode')(e.target.value)} />
+              <input value={form.lgCode} maxLength={LG_MAX} disabled={!searchable} onChange={(e) => set('lgCode')(e.target.value)} />
             </FormField>
           )}
           <FormField label={permission ? 'Staff Name' : 'User Name'}>
-            <input value={form.name} maxLength={NAME_MAX} disabled={locked} onChange={(e) => set('name')(e.target.value)} />
+            <input value={form.name} maxLength={NAME_MAX} disabled={!searchable} onChange={(e) => set('name')(e.target.value)} />
           </FormField>
           <FormField label={editing === 'edit' ? 'New Password (blank keeps current)' : 'Password'}>
             <input
@@ -150,11 +165,11 @@ export function UserSecurityScreen({ mode }: UserSecurityScreenProps) {
             />
           </FormField>
           <FormField label={permission ? 'Department' : 'Group'}>
-            <CodeSelect value={form.department} onChange={set('department')} options={options(lookups.data?.departments)} disabled={locked} />
+            <CodeSelect value={form.department} onChange={set('department')} options={options(lookups.data?.departments)} disabled={!searchable} />
           </FormField>
           {permission && (
             <FormField label="Service Provider">
-              <CodeSelect value={form.serviceProvider} onChange={set('serviceProvider')} options={options(lookups.data?.serviceProviders)} disabled={locked} />
+              <CodeSelect value={form.serviceProvider} onChange={set('serviceProvider')} options={options(lookups.data?.serviceProviders)} disabled={!searchable} />
             </FormField>
           )}
           <FormField label="Date Created">
@@ -169,6 +184,10 @@ export function UserSecurityScreen({ mode }: UserSecurityScreenProps) {
             </FormField>
           )}
           <div className="actions">
+            {/* outside Add and Edit, Search is the form's submit button, so Enter in a box searches */}
+            <Button variant="primary" type={locked ? 'submit' : 'button'} disabled={!locked}>
+              Search
+            </Button>
             <Button
               variant="ghost"
               onClick={() => {
@@ -184,11 +203,11 @@ export function UserSecurityScreen({ mode }: UserSecurityScreenProps) {
             <Button variant="danger" disabled={!selected || remove.isPending} onClick={() => void onDelete()}>
               Delete
             </Button>
-            <Button variant="primary" type="submit" disabled={locked || save.isPending}>
+            <Button variant="primary" type={locked ? 'button' : 'submit'} disabled={locked || save.isPending}>
               Save
             </Button>
-            <Button variant="link" disabled={locked} onClick={reset}>
-              Cancel
+            <Button variant="link" onClick={reset}>
+              {locked ? 'Clear' : 'Cancel'}
             </Button>
           </div>
         </fieldset>
@@ -201,18 +220,12 @@ export function UserSecurityScreen({ mode }: UserSecurityScreenProps) {
       {permission && lookups.data && (
         <AccessMatrixEditor matrix={lookups.data.matrix} granted={form.granted} disabled={locked} onChange={(granted) => setForm((f) => ({ ...f, granted }))} />
       )}
-      <form
-        className="actions"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setApplied(search)
-        }}
-      >
-        <input placeholder="User ID contains" aria-label="Search user ID" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Button variant="primary" type="submit">
-          Search
-        </Button>
-      </form>
+      {users.data && (
+        <p className="muted" role="status">
+          {searched ? `${users.data.length} ${users.data.length === 1 ? 'user' : 'users'} where ${searched}.` : `All ${users.data.length} users.`} Type in the
+          user's boxes and press Search to look for others.
+        </p>
+      )}
       {users.isLoading && <p className="muted">Loading…</p>}
       {users.isError && (
         <p className="error" role="alert">
