@@ -47,6 +47,8 @@ export interface WorksheetLine {
   benefit: string
   limit: string | null
   savedLimit: string | null
+  /** The plan's entitlement as the desktop's "Days/Mths@Limit(MAX)" column shows it (Adjustment only). */
+  planEntitlement?: string | null
   actual: number
   approved: number
   toHospital: number

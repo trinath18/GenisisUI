@@ -91,6 +91,7 @@ export function AdjustmentWorksheetTab({ result, onSaved }: { result: EnquiryRes
     { key: 'category', label: 'Category', value: (r) => r.category ?? '' },
     { key: 'benefit', label: 'Benefits' },
     { key: 'days', label: 'Days/Mths', align: 'right', value: (r) => days.get(r.slot) ?? '' },
+    { key: 'planEntitlement', label: 'Days/Mths@Limit(MAX)', align: 'right', value: (r) => r.planEntitlement ?? '' },
     {
       key: 'limit',
       label: 'Limit',
