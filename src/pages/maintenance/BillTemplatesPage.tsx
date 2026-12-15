@@ -117,9 +117,13 @@ export function BillTemplatesPage() {
     }
   }
 
-  async function save() {
+  /** Saves the template; gives its id, or null when it could not be saved. */
+  async function save(): Promise<number | null> {
     const r = request()
-    if ('error' in r) return notify(r.error, 'error')
+    if ('error' in r) {
+      notify(r.error, 'error')
+      return null
+    }
     setBusy(true)
     try {
       const { data } = await api.post<{ templateId: number; message: string }>(path, r.body)
@@ -128,8 +132,10 @@ export function BillTemplatesPage() {
       setSelected(data.templateId)
       await queryClient.invalidateQueries({ queryKey: ['bill-templates'] })
       await queryClient.invalidateQueries({ queryKey: ['bill-template', data.templateId] })
+      return data.templateId
     } catch (e) {
       notify(errorMessage(e), 'error')
+      return null
     } finally {
       setBusy(false)
     }
@@ -151,14 +157,21 @@ export function BillTemplatesPage() {
 
   async function uploadSample(files: FileList | null) {
     const file = files?.[0]
-    if (!file || !editor?.templateId) return
+    if (!file || !editor) return
+    // A new template is saved first: the sample is kept against the template.
+    let templateId = editor.templateId
+    if (templateId === null) {
+      if (!editor.hospitalCode || !editor.name.trim()) return notify('Pick the hospital and type a template name before uploading the sample.', 'error')
+      templateId = await save()
+      if (templateId === null) return
+    }
     try {
       const body = new FormData()
       body.append('file', file)
-      await api.post(`${path}/${editor.templateId}/sample`, body)
+      await api.post(`${path}/${templateId}/sample`, body)
       notify('The sample bill is being read. This takes a few seconds a page.', 'info')
       setTrial(null)
-      await queryClient.invalidateQueries({ queryKey: ['bill-template', editor.templateId] })
+      await queryClient.invalidateQueries({ queryKey: ['bill-template', templateId] })
       await queryClient.invalidateQueries({ queryKey: ['bill-templates'] })
     } catch (e) {
       notify(errorMessage(e), 'error')
@@ -336,15 +349,24 @@ export function BillTemplatesPage() {
           </fieldset>
           <fieldset>
             <legend>Sample bill</legend>
-            {editor.templateId === null ? (
-              <p className="muted">Save the template, then upload a sample bill of the hospital to try the rules on.</p>
-            ) : (
+            <Field
+              label="Upload a sample (PDF or image, up to 25 MB)"
+              hint={editor.templateId === null ? 'Picking a file saves the new template first (hospital and name are needed).' : 'A new sample replaces the old one.'}
+            >
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp"
+                disabled={busy}
+                onChange={(e) => {
+                  void uploadSample(e.target.files)
+                  e.target.value = ''
+                }}
+              />
+            </Field>
+            {editor.templateId !== null && (
               <>
                 <ReadField label="Sample" value={sample?.fileName ?? ''} />
                 <ReadField label="State" value={statusText(sample)} />
-                <Field label="Upload a sample (PDF or image, up to 25 MB)" hint="A new sample replaces the old one.">
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp" onChange={(e) => void uploadSample(e.target.files)} />
-                </Field>
                 <div className="actions">
                   <Button onClick={() => void tryOnSample()} disabled={busy || sample?.status !== 'D'}>
                     Try the rules on the sample
