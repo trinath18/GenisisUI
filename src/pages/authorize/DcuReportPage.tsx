@@ -10,6 +10,7 @@ import { CheckField, ComboField, SelectField, TextField } from '../../components
 import { DataGrid } from '../../components/DataGrid'
 import type { GridColumn } from '../../components/DataGrid'
 import { ActionBar, PageShell, Stat } from '../../components/Screen'
+import { CriteriaFrame, WithEmpty } from '../../components/CriteriaFrame'
 import { Button } from '../../components/Button'
 import { api, errorMessage } from '../../api/client'
 import { downloadCsvRows } from '../../lib/exportCsv'
@@ -156,10 +157,9 @@ export function DcuReportPage() {
     sortBy: (r) => (c.right && !Number.isNaN(figure(r.cells[i])) ? figure(r.cells[i]) : r.cells[i]),
   }))
   const rows: Line[] = (result?.rows ?? []).map((cells, key) => ({ key, cells }))
-  const blank = (name: keyof Values, label: string) => <CheckField label={label} {...register(name as never)} />
 
   return (
-    <PageShell title="DCU Reports" subtitle="Claim and case reports by report type and selection.">
+    <PageShell title="Claim Report 2" subtitle="DCU Tracking: claim and case reports by report type and selection.">
       <form onSubmit={(e: FormEvent) => void search(e)} noValidate className="screen-form">
         {!listOnly && (
           <>
@@ -187,36 +187,45 @@ export function DcuReportPage() {
               )}
             </fieldset>
 
-            <fieldset>
-              <legend>Selection Criteria</legend>
+            <CriteriaFrame>
               <SelectField label="Modality Code" options={modalityOptions} {...register('modality')} />
               <SelectField label="Stay Type" options={stayTypeOptions} {...register('stayType')} />
               <SelectField label="Cash Type" options={cashTypeOptions} {...register('cashType')} />
-              <SelectField label="HLT Type" options={healthTypeOptions} {...register('healthType')} />
-              {blank('blankHealthType', 'HLT Type is empty')}
-              <ComboField label="Payor" options={payorOptions(lookups.data?.payors ?? [], healthType)} {...register('payor')} />
-              {blank('blankPayor', 'Payor is empty')}
-              <ComboField label="Grp Company" options={groups.data ?? []} {...register('groupCompany')} />
+              <WithEmpty label="HLT Type" tick={register('blankHealthType')}>
+                <SelectField label="HLT Type" options={healthTypeOptions} {...register('healthType')} />
+              </WithEmpty>
+              <WithEmpty label="Payor" tick={register('blankPayor')}>
+                <ComboField label="Payor" options={payorOptions(lookups.data?.payors ?? [], healthType)} {...register('payor')} />
+              </WithEmpty>
+              <WithEmpty label="Grp Company" tick={register('blankGroupCompany')}>
+                <ComboField label="Grp Company" options={groups.data ?? []} {...register('groupCompany')} />
+              </WithEmpty>
               <CheckField label="List the payor's group companies" {...register('loadGroups')} />
-              {blank('blankGroupCompany', 'Grp Company is empty')}
-              <SelectField label="INS Type" options={codeOptions(lookups.data?.insTypes ?? [])} {...register('insType')} />
-              {blank('blankInsType', 'INS Type is empty')}
+              <WithEmpty label="INS Type" tick={register('blankInsType')}>
+                <SelectField label="INS Type" options={codeOptions(lookups.data?.insTypes ?? [])} {...register('insType')} />
+              </WithEmpty>
               <SelectField label="Mem Type" blank={false} options={memberTypeOptions} {...register('memberType')} />
               <SelectField label="Supp. Type" blank={false} options={supplementaryTypeOptions} {...register('supplementaryType')} />
-              <SelectField label="Policy Status" options={codeOptions(lookups.data?.policyStatuses ?? [])} {...register('policyStatus')} />
-              {blank('blankPolicyStatus', 'Policy Status is empty')}
-              <SelectField label="Data Status" options={dataStatusOptions} {...register('dataStatus')} />
-              {blank('blankDataStatus', 'Data Status is empty')}
-              <SelectField label="Claimability" options={claimabilityOptions} {...register('claimability')} />
-              {blank('blankClaimability', 'Claimability is empty')}
-              <SelectField label="Case Status" blank={false} options={caseStatusOptions} {...register('caseStatus')} />
-              {blank('blankCaseStatus', 'Case Status is empty')}
+              <WithEmpty label="Policy Status" tick={register('blankPolicyStatus')}>
+                <SelectField label="Policy Status" options={codeOptions(lookups.data?.policyStatuses ?? [])} {...register('policyStatus')} />
+              </WithEmpty>
+              <WithEmpty label="Data Status" tick={register('blankDataStatus')}>
+                <SelectField label="Data Status" options={dataStatusOptions} {...register('dataStatus')} />
+              </WithEmpty>
+              <WithEmpty label="Claimability" tick={register('blankClaimability')}>
+                <SelectField label="Claimability" options={claimabilityOptions} {...register('claimability')} />
+              </WithEmpty>
+              <WithEmpty label="Case Status" tick={register('blankCaseStatus')}>
+                <SelectField label="Case Status" blank={false} options={caseStatusOptions} {...register('caseStatus')} />
+              </WithEmpty>
               <SelectField label="Case Pending" options={casePendingOptions} {...register('casePending')} />
               <SelectField label="Clm Pending" options={claimPendingOptions} disabled={false} {...register('claimPending')} />
-              <TextField label="Agent Code" maxLength={50} {...register('agentCode')} />
-              {blank('blankAgentCode', 'Agent Code is empty')}
-              <TextField label="Policy No." maxLength={50} {...register('policyNo')} />
-              {blank('blankPolicyNo', 'Policy No. is empty')}
+              <WithEmpty label="Agent Code" tick={register('blankAgentCode')}>
+                <TextField label="Agent Code" maxLength={50} {...register('agentCode')} />
+              </WithEmpty>
+              <WithEmpty label="Policy No." tick={register('blankPolicyNo')}>
+                <TextField label="Policy No." maxLength={50} {...register('policyNo')} />
+              </WithEmpty>
               <TextRange label="Plan Code" from="planFrom" to="planTo" register={register} errors={errors} empty="blankPlan" />
               <TextRange label="Final Diag" from="finalDiagFrom" to="finalDiagTo" register={register} errors={errors} empty="blankFinalDiag" />
               <TextRange label="Claim No" from="caseNoFrom" to="caseNoTo" register={register} errors={errors} />
@@ -233,7 +242,7 @@ export function DcuReportPage() {
               <DateRange label="Eff Date" from="payorEffFrom" to="payorEffTo" control={control} register={register} empty="blankPayorEff" />
               <DateRange label="Exp Date" from="payorExpFrom" to="payorExpTo" control={control} register={register} empty="blankPayorExp" />
               <DateRange label="Date Join" from="joinFrom" to="joinTo" control={control} register={register} empty="blankJoin" />
-            </fieldset>
+            </CriteriaFrame>
           </>
         )}
 

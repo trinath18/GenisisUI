@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjacentFrom, memberAlerts } from './memberAlerts'
+import { adjacentFrom, memberAlerts, planNotes, statusAlerts } from './memberAlerts'
 
 describe('Member Enquiry alerts', () => {
   it('shows the plan special note, as the desktop pops it up', () => {
@@ -27,5 +27,13 @@ describe('Member Enquiry alerts', () => {
     expect(adjacentFrom(' ACHA1 ', 'ACHA2')).toBe('ACHA1')
     expect(adjacentFrom('', 'ACHA2')).toBe('ACHA2')
     expect(adjacentFrom('', null)).toBe('')
+  })
+
+  it('keeps the plan notes apart from the status alerts (the notes have their own tab)', () => {
+    const principal = { MBMStatus: 'S', MBMSuspendDate: '2024-03-01T00:00:00', INSCode: 'Q', PLNSpecialNote: '1. EMPLOYEE - COVER UP TO 75 YEARS' }
+    const plan = { MessagePromt: 'None' }
+    expect(statusAlerts(principal)).toEqual([{ text: 'Membership has been suspended since 01/03/2024.', critical: true }])
+    expect(planNotes(principal, plan)).toEqual(['1. EMPLOYEE - COVER UP TO 75 YEARS'])
+    expect(planNotes(principal, { MessagePromt: 'Check GL' })).toEqual(['Check GL', '1. EMPLOYEE - COVER UP TO 75 YEARS'])
   })
 })

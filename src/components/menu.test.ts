@@ -38,14 +38,12 @@ describe('the FIS-style menu', () => {
     const tree = visibleMenu(menuSections, () => true)
     expect(tree.map((n) => n.label)).toEqual([
       'Membership',
-      'Contribution Billing',
       'Case',
       'Invoice',
       'Worksheet',
-      'Accounts & Tracking',
-      'Authorize Claims',
+      'Claims Report',
       'Claim Bordx',
-      'Finance',
+      'Accounts & Finance',
       'Payment',
       'Receipt',
       'Posting',
@@ -53,6 +51,33 @@ describe('the FIS-style menu', () => {
     ])
     const count = (nodes: MenuNode[]): number => nodes.reduce((n, c) => n + (c.kind === 'link' ? 1 : count(c.children)), 0)
     expect(count(tree)).toBe(107)
+  })
+
+  it('puts Contribution Billing and Finance under Accounts & Finance, as fixed headings', () => {
+    const tree = visibleMenu(menuSections, () => true)
+    const section = tree.find((n) => n.label === 'Accounts & Finance')
+    if (section?.kind !== 'group') throw new Error('no Accounts & Finance menu')
+    const headings = section.children.map((c) => (c.kind === 'group' ? { label: c.label, heading: c.heading, items: c.children.map((l) => l.label) } : c.label))
+    expect(headings).toEqual([
+      {
+        label: 'MCO Fee Billing',
+        heading: true,
+        items: ['Generate Invoice', 'Generate Invoice (Endorsement)', 'MCO Reinstatement', 'Refund Listing', 'Acc Posting'],
+      },
+      {
+        label: 'Finance',
+        heading: true,
+        items: [
+          'Receipt Enquiry',
+          'Invoice Receipt (Outstanding)',
+          'Short Payment Receipt',
+          'Reverse Receipt',
+          'Notification / Suspension',
+          'Suspend / Active',
+          'Electronic Banking',
+        ],
+      },
+    ])
   })
 
   it('opens the group that holds the page shown', () => {
@@ -97,7 +122,7 @@ describe('the menu trail', () => {
     expect(menuTrail('/maintenance/security/department', menuSections)).toEqual(['Maintenance', 'Security', 'Department'])
     expect(menuTrail('/nowhere', menuSections)).toBeNull()
     expect(menuTrail('/worksheet/registration', menuSections)).toEqual(['Worksheet', 'WS Registration'])
-    expect(menuTrail('/worksheet/tracking', menuSections)).toEqual(['Accounts & Tracking', 'WS Tracking'])
+    expect(menuTrail('/worksheet/tracking', menuSections)).toEqual(['Worksheet', 'WS Tracking'])
     expect(menuTrail('/posting/invoice-hospital', menuSections)).toEqual(['Posting', 'Hospital Invoice'])
   })
 })

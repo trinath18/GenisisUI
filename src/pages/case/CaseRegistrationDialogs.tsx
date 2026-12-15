@@ -29,13 +29,18 @@ const memberColumns: Column[] = [
 
 const enterRuns = (fn: () => void) => (e: KeyboardEvent) => e.key === 'Enter' && (e.preventDefault(), fn())
 
-/** frmSearchMBM (Search button), also used when the Go button gets a partial membership number. */
+/**
+ * frmSearchMBM (Search button), also used when the Go button gets a partial membership number. Membership Enquiry and Adjustment open it too, each
+ * with its own search address (the same genisis.Membership_Search), so a user with only membership rights can use it.
+ */
 export function MemberSearchDialog({
   initial,
+  searchUrl = '/api/case/registration/member-search',
   onPick,
   onClose,
 }: {
   initial?: { by: SearchBy; q: string; rows: Row[] }
+  searchUrl?: string
   onPick: (mbmNumber: string) => void
   onClose: () => void
 }) {
@@ -49,7 +54,7 @@ export function MemberSearchDialog({
     if (q.trim().length < 3) return notify('Enter at least 3 characters.')
     setBusy(true)
     try {
-      const { data } = await api.get<Row[]>('/api/case/registration/member-search', { params: { by, q: q.trim() } })
+      const { data } = await api.get<Row[]>(searchUrl, { params: { by, q: q.trim() } })
       setRows(data)
       setSelected(undefined)
       if (data.length === 0) notify('No record found!', 'info')

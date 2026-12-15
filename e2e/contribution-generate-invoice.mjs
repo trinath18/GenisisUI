@@ -146,7 +146,7 @@ check('api: the batch is still unbilled', !(await json(`${G}?${q(batch)}`)).bill
 await t.go('/contribution-billing/generate-invoice')
 check('screen: title', (await page.$eval('h2', (e) => e.textContent)) === 'Member MCO Fees')
 const links = await page.$$eval('.sidebar a', (a) => a.map((x) => x.textContent.trim()))
-check('menu: Generate Invoice is a link in the Contribution Billing menu', links.includes('Generate Invoice'), links.join('|'))
+check('menu: Generate Invoice is a link in the Accounts & Finance menu', links.includes('Generate Invoice'), links.join('|'))
 check('screen: Preview and Print are off until a search found something', (await t.isDisabled('Preview')) && (await t.isDisabled('Print')))
 await t.click('Search', 400)
 check('screen: Search without criteria says so', (await t.errors()).includes('Please Enter MCO Criteria!'), JSON.stringify(await t.errors()))

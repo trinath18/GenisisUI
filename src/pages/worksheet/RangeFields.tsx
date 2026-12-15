@@ -1,5 +1,6 @@
 import type { Control, FieldError, FieldErrors, FieldValues, Path, UseFormRegister } from 'react-hook-form'
-import { CheckField, DateField, NumberField, SelectField, TextField } from '../../components/Field'
+import { DateField, NumberField, SelectField, TextField } from '../../components/Field'
+import { WithEmpty } from '../../components/CriteriaFrame'
 import type { Option } from '../../components/Field'
 
 // A "from ... to" pair of criteria with an optional "is empty" tick, as the desktop search forms lay them out.
@@ -20,8 +21,9 @@ export function TextRange<T extends FieldValues>({ label, from, to, register, er
   return (
     <>
       <TextField label={`${label} from`} maxLength={maxLength} error={err(errors, from)} {...register(from)} />
-      <TextField label={`${label} to`} maxLength={maxLength} error={err(errors, to)} {...register(to)} />
-      {empty && <CheckField label={`${label} is empty`} {...register(empty)} />}
+      <WithEmpty label={label} tick={empty ? register(empty) : undefined}>
+        <TextField label={`${label} to`} maxLength={maxLength} error={err(errors, to)} {...register(to)} />
+      </WithEmpty>
     </>
   )
 }
@@ -30,8 +32,9 @@ export function NumberRange<T extends FieldValues>({ label, from, to, register, 
   return (
     <>
       <NumberField label={`${label} from`} error={err(errors, from)} {...register(from)} />
-      <NumberField label={`${label} to`} error={err(errors, to)} {...register(to)} />
-      {empty && <CheckField label={`${label} is empty`} {...register(empty)} />}
+      <WithEmpty label={label} tick={empty ? register(empty) : undefined}>
+        <NumberField label={`${label} to`} error={err(errors, to)} {...register(to)} />
+      </WithEmpty>
     </>
   )
 }
@@ -57,8 +60,9 @@ export function DateRange<T extends FieldValues>({
   return (
     <>
       <DateField control={control} name={from} label={`${label} from`} hint={hint} />
-      <DateField control={control} name={to} label={`${label} to`} />
-      {empty && <CheckField label={`${label} is empty`} {...register(empty)} />}
+      <WithEmpty label={label} tick={empty ? register(empty) : undefined}>
+        <DateField control={control} name={to} label={`${label} to`} />
+      </WithEmpty>
     </>
   )
 }

@@ -554,7 +554,7 @@ const hoverRail = async (label) => {
   await sleep(250)
 }
 const sizes = {}
-for (const label of ['Claim Bordx', 'Membership', 'Claim Bordx', 'Case', 'Claim Bordx', 'Worksheet', 'Claim Bordx', 'Finance']) {
+for (const label of ['Claim Bordx', 'Membership', 'Claim Bordx', 'Case', 'Claim Bordx', 'Worksheet', 'Claim Bordx', 'Accounts & Finance']) {
   await hoverRail(label)
   const size = await sidebarCount()
   check(

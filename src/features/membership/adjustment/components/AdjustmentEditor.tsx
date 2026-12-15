@@ -17,6 +17,9 @@ import { newSupplementary, supplementaryError, text, toForm, toRequest } from '.
 import type { AdjustmentLookups, FormRow, FormValue, LoadedMembership, MemberForm, Recalculation } from '../types'
 import { EndorsementPanel } from './EndorsementPanel'
 import { MemberTextArea } from './MemberControls'
+import { FormField } from '../../../../components/common/FormField'
+import { Button } from '../../../../components/Button'
+import { api } from '../../../../api/client'
 import { OthersDetailsTab } from './OthersDetailsTab'
 import { PrincipalDetailsTab } from './PrincipalDetailsTab'
 import { feeColumns, historyColumns, memberHistoryColumns } from '../tabColumns'
@@ -59,6 +62,12 @@ export function AdjustmentEditor({ membershipNo, original, lookups, onReload, sa
     queryKey: adjustmentKeys.plans(member.healthCode, member.payorCode),
     enabled: editPrincipal && !!member.healthCode,
     queryFn: () => adjustmentApi.getPlans(text(member.healthCode), text(member.payorCode)),
+  })
+  // H&C (hospital & clinic) is not part of the adjustment load; the member's enquiry record has it.
+  const hospitalClinic = useQuery({
+    queryKey: ['membership-hc', membershipNo],
+    queryFn: async () => String((await api.get<{ principal: Record<string, unknown> }>(`/api/membership/${encodeURIComponent(membershipNo)}`)).data.principal.HSCLNInd ?? '').trim(),
+    staleTime: Infinity,
   })
   const lastBatch = useQuery({
     queryKey: adjustmentKeys.lastBatch(bordxDate, member.payorCode),
@@ -183,6 +192,7 @@ export function AdjustmentEditor({ membershipNo, original, lookups, onReload, sa
     <>
       <EndorsementPanel
         original={original}
+        form={form}
         endorsementTypes={lookups.endorsementTypes}
         editing={editing}
         busy={busy}
@@ -190,96 +200,110 @@ export function AdjustmentEditor({ membershipNo, original, lookups, onReload, sa
         endorsementBordxDate={bordxDate}
         endorsementEffectiveDate={effectiveDate}
         lastBatch={lastBatch.data?.lastBatch}
+        hospitalClinic={hospitalClinic.data ?? ''}
         notice={notice}
         saveError={save.isError ? save.error : null}
         savedMessage={savedMessage}
-        onStartEdit={startEdit}
         onTypeChange={chooseType}
         onBordxDateChange={setBordxDate}
         onEffectiveDateChange={setEffectiveDate}
-        onSave={confirmSave}
-        onClear={onReload}
+        onPolicyBlur={() => editPrincipal && member.policyNo && policyCheck.mutate()}
       />
 
-      <div className="tabs" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={t === tab}
-            className={t === tab ? 'active' : undefined}
-            disabled={t === 'Supplementary' && !familyPlan}
-            title={t === 'Supplementary' && !familyPlan ? Messages.noSupplementary : undefined}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </button>
-        ))}
+      <div>
+        <div className="tabs" role="tablist">
+          {TABS.filter((t) => t !== 'Others Details').map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={t === tab}
+              className={t === tab ? 'active' : undefined}
+              disabled={t === 'Supplementary' && !familyPlan}
+              title={t === 'Supplementary' && !familyPlan ? Messages.noSupplementary : undefined}
+              onClick={() => setTab(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <div className="tab-body" role="tabpanel" aria-label={tab}>
+          {tab === 'Principal Details' && (
+            <PrincipalDetailsTab
+              form={form}
+              original={original}
+              lookups={lookups}
+              plans={plans.data ?? []}
+              onPlanChange={(planCode) => {
+                form.set('planCode', planCode)
+                setRecalculation(null)
+              }}
+              recalculation={recalculation}
+              recalculating={recalculate.isPending}
+              recalculateError={recalculate.isError ? recalculate.error : null}
+              onRecalculate={() => recalculate.mutate()}
+              onUsePremium={() =>
+                recalculation &&
+                setMember((m) => ({ ...m, premium: recalculation.premium, basicPremium: recalculation.basicPremium, ageCode: recalculation.ageCode }))
+              }
+              onUseMco={() => recalculation && setMember((m) => ({ ...m, mcoFee: recalculation.mco }))}
+              applyAnnualLimit={applyAnnualLimit}
+              onApplyAnnualLimitChange={setApplyAnnualLimit}
+            />
+          )}
+          {tab === 'Others Details' && <OthersDetailsTab form={form} original={original} />}
+          {tab === 'Supplementary' && (
+            <SupplementaryTab
+              covered={covered}
+              endorsementType={type}
+              editing={editing}
+              busy={busy}
+              relationships={lookups.relationships}
+              person={person}
+              personIndex={personIndex}
+              onPersonChange={setPerson}
+              onPersonBlur={refreshSupplementaryExpiry}
+              onEdit={(index) => {
+                setPerson({ ...covered[index] })
+                setPersonIndex(index)
+              }}
+              onMark={(index, action) => setCovered((list) => list.map((p, i) => (i === index ? { ...p, action } : p)))}
+              onRemoveNew={(index) => setCovered((list) => list.filter((_, i) => i !== index))}
+              onAdd={addPerson}
+              onUpdate={updatePerson}
+              onClear={() => {
+                setPerson(type === EndorsementType.AddSupplementary ? newSupplementary(member) : null)
+                setPersonIndex(null)
+              }}
+            />
+          )}
+          {tab === 'Adjustment History' && <QueryTable query={history} columns={historyColumns} />}
+          {tab === 'Fees' && <QueryTable query={fees} columns={feeColumns} />}
+          {tab === 'MBM History' && <QueryTable query={memberHistory} columns={memberHistoryColumns} />}
+          {tab === 'Mgmt Note' && (
+            <>
+              <FormField label="Management Notes" wide>
+                <MemberTextArea form={form} field="mgmtNotes" rows={14} maxLength={NOTES_MAXIMUM_LENGTH} />
+              </FormField>
+              {!editPrincipal && <p className="muted">Choose Amendment or Plan Change to edit the note.</p>}
+            </>
+          )}
+        </div>
       </div>
-      <div className="tab-body" role="tabpanel">
-        {tab === 'Principal Details' && (
-          <PrincipalDetailsTab
-            form={form}
-            original={original}
-            lookups={lookups}
-            plans={plans.data ?? []}
-            onPlanChange={(planCode) => {
-              form.set('planCode', planCode)
-              setRecalculation(null)
-            }}
-            onPolicyBlur={() => editPrincipal && member.policyNo && policyCheck.mutate()}
-            recalculation={recalculation}
-            recalculating={recalculate.isPending}
-            recalculateError={recalculate.isError ? recalculate.error : null}
-            onRecalculate={() => recalculate.mutate()}
-            onUsePremium={() =>
-              recalculation &&
-              setMember((m) => ({ ...m, premium: recalculation.premium, basicPremium: recalculation.basicPremium, ageCode: recalculation.ageCode }))
-            }
-            onUseMco={() => recalculation && setMember((m) => ({ ...m, mcoFee: recalculation.mco }))}
-            applyAnnualLimit={applyAnnualLimit}
-            onApplyAnnualLimitChange={setApplyAnnualLimit}
-          />
-        )}
-        {tab === 'Others Details' && <OthersDetailsTab form={form} original={original} />}
-        {tab === 'Supplementary' && (
-          <SupplementaryTab
-            covered={covered}
-            endorsementType={type}
-            editing={editing}
-            busy={busy}
-            relationships={lookups.relationships}
-            person={person}
-            personIndex={personIndex}
-            onPersonChange={setPerson}
-            onPersonBlur={refreshSupplementaryExpiry}
-            onEdit={(index) => {
-              setPerson({ ...covered[index] })
-              setPersonIndex(index)
-            }}
-            onMark={(index, action) => setCovered((list) => list.map((p, i) => (i === index ? { ...p, action } : p)))}
-            onRemoveNew={(index) => setCovered((list) => list.filter((_, i) => i !== index))}
-            onAdd={addPerson}
-            onUpdate={updatePerson}
-            onClear={() => {
-              setPerson(type === EndorsementType.AddSupplementary ? newSupplementary(member) : null)
-              setPersonIndex(null)
-            }}
-          />
-        )}
-        {tab === 'Adjustment History' && <QueryTable query={history} columns={historyColumns} />}
-        {tab === 'Fees' && <QueryTable query={fees} columns={feeColumns} />}
-        {tab === 'MBM History' && <QueryTable query={memberHistory} columns={memberHistoryColumns} />}
-        {tab === 'Mgmt Note' && (
-          <div className="registration">
-            <label className="form-field wide">
-              <span>Management Notes</span>
-              <MemberTextArea form={form} field="mgmtNotes" rows={8} maxLength={NOTES_MAXIMUM_LENGTH} />
-            </label>
-            {!editPrincipal && <p className="muted">Choose Amendment or Plan Change to edit the note.</p>}
-          </div>
-        )}
+
+      <div className="dk-actions" role="toolbar" aria-label="Member adjustment commands">
+        <Button variant="ghost" aria-pressed={tab === 'Others Details'} onClick={() => setTab(tab === 'Others Details' ? 'Principal Details' : 'Others Details')}>
+          Others Details
+        </Button>
+        <Button variant="ghost" disabled={editing || !!original.blocked} onClick={startEdit}>
+          Edit Status
+        </Button>
+        <Button variant="primary" busy={busy} busyLabel="Saving…" disabled={!editing || !type || busy} onClick={confirmSave}>
+          Save
+        </Button>
+        <Button variant="link" disabled={busy} onClick={onReload}>
+          Clear
+        </Button>
       </div>
     </>
   )

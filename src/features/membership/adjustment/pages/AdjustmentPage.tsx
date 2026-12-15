@@ -4,6 +4,8 @@ import { errorMessage } from '../../../../api/client'
 import { adjustmentApi, adjustmentKeys } from '../api/adjustmentApi'
 import { AdjustmentEditor } from '../components/AdjustmentEditor'
 import { MemberSearchPanel } from '../components/MemberSearchPanel'
+import { hasSuffix, latestMembership } from '../latestMembership'
+import { SEARCH_MINIMUM_LENGTH } from '../constants'
 
 const LOOKUPS_STALE_MS = 10 * 60_000
 
@@ -14,7 +16,7 @@ interface AdjustmentPageProps {
 }
 
 /** Membership &gt; Adjustment (legacy frmNewMBMAdjustment). Load a member, choose an endorsement type, make the change, save. */
-export function AdjustmentPage({ title = 'Membership Adjustment', canOpen }: AdjustmentPageProps = {}) {
+export function AdjustmentPage({ title = 'Member Adjustment', canOpen }: AdjustmentPageProps = {}) {
   const [membershipNo, setMembershipNo] = useState<string | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
   /** Bumped by Clear so the editor starts again from the stored values. */
@@ -32,7 +34,24 @@ export function AdjustmentPage({ title = 'Membership Adjustment', canOpen }: Adj
   })
 
   const open = async (number: string) => {
-    const normalized = number.trim().toUpperCase()
+    const typed = number.trim().toUpperCase()
+    let normalized = typed
+    // A number typed without its "*" suffix opens its latest record, as Member Enquiry finds it (WKHA2421262 → WKHA2421262*04).
+    if (!hasSuffix(typed) && typed.length >= SEARCH_MINIMUM_LENGTH) {
+      try {
+        const latest = latestMembership(typed, await adjustmentApi.search(typed, 'number'))
+        if (!latest) {
+          setRefused('No record found!')
+          setMembershipNo(null)
+          return
+        }
+        normalized = latest
+      } catch (e) {
+        setRefused(errorMessage(e))
+        setMembershipNo(null)
+        return
+      }
+    }
     const refusal = canOpen ? await canOpen(normalized) : null
     setRefused(refusal)
     if (refusal) {
@@ -53,7 +72,7 @@ export function AdjustmentPage({ title = 'Membership Adjustment', canOpen }: Adj
     )
 
   return (
-    <section>
+    <section className="dk">
       <h2>{title}</h2>
       <MemberSearchPanel currentNumber={membershipNo} onOpen={(number) => void open(number)} />
       {refused && (

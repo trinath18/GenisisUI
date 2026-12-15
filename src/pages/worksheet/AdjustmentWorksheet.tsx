@@ -46,7 +46,10 @@ export function AdjustmentWorksheetTab({ result, onSaved }: { result: EnquiryRes
     )
   if (!saved.data) return <p className="muted">Loading the worksheet…</p>
   const shown = worked ?? saved.data
-  const editable = saved.data.limitsEditable && saved.data.blocked === null
+  // B2: a limit can be typed and worked out on every version whose claimability allows it; only Save keeps the desktop's rules (not the last version,
+  // sent to the bordereaux), so on such a version the figures are a trial and nothing is written.
+  const editable = saved.data.limitsEditable
+  const saveable = editable && saved.data.blocked === null
   const typed = limitList(edits)
 
   async function typeLimit(edit: LimitEdit) {
@@ -105,9 +108,16 @@ export function AdjustmentWorksheetTab({ result, onSaved }: { result: EnquiryRes
 
   return (
     <div className="screen-form">
-      {saved.data.blocked ? (
+      {!editable ? (
         <p role="status" className="muted">
           The limits cannot be changed: {saved.data.blocked}
+        </p>
+      ) : !saveable ? (
+        <p role="status" className="warn-note">
+          Type a limit into the Limit column to see Approved, Due to/(frm) Mem and the totals worked out again. These are a trial only and cannot be saved:{' '}
+          {saved.data.blocked}
+          {typed.length > 0 && ` ${typed.length} limit${typed.length === 1 ? '' : 's'} typed.`}
+          {busy && ' Working…'}
         </p>
       ) : (
         <p className="muted">
@@ -132,9 +142,11 @@ export function AdjustmentWorksheetTab({ result, onSaved }: { result: EnquiryRes
       />
       {editable && (
         <ActionBar label="Worksheet actions">
-          <Button variant="primary" onClick={() => void save()} busy={busy} busyLabel="Saving…" disabled={typed.length === 0}>
-            Save
-          </Button>
+          {saveable && (
+            <Button variant="primary" onClick={() => void save()} busy={busy} busyLabel="Saving…" disabled={typed.length === 0}>
+              Save
+            </Button>
+          )}
           <Button variant="ghost" onClick={undo} disabled={busy || typed.length === 0}>
             Undo the limits typed
           </Button>

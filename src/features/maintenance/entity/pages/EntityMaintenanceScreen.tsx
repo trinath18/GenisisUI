@@ -11,6 +11,7 @@ import type { GridColumn } from '../../../../components/DataGrid'
 import { HospitalTab } from './HospitalTab'
 import { EntityTableTab } from './EntityTableTab'
 import type { EntityTable, Lookups } from './entityTableRules'
+import { ScreenTitle } from '../../../../components/Screen'
 
 interface ProcedureRow {
   index: number
@@ -429,8 +430,7 @@ export function EntityMaintenanceScreen() {
 
   return (
     <section>
-      <h2>Entity Maintenance</h2>
-      <p className="muted">Malaysian Medical Association schedule, and the payors, hospitals, clinics, groups and codes the other screens use</p>
+      <ScreenTitle title="Entity Maintenance" info="Malaysian Medical Association schedule, and the payors, hospitals, clinics, groups and codes the other screens use" />
       {catalog.isError && <p className="error">{errorMessage(catalog.error)}</p>}
       <div className="tabs" role="tablist">
         {tabs.map((t) => (

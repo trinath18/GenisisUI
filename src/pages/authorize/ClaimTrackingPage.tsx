@@ -10,6 +10,7 @@ import type { Option } from '../../components/Field'
 import { DataGrid } from '../../components/DataGrid'
 import type { GridColumn } from '../../components/DataGrid'
 import { ActionBar, PageShell, Stat } from '../../components/Screen'
+import { CriteriaFrame, WithEmpty } from '../../components/CriteriaFrame'
 import { Button } from '../../components/Button'
 import { api, errorMessage } from '../../api/client'
 import { downloadCsvRows } from '../../lib/exportCsv'
@@ -153,8 +154,6 @@ export function ClaimTrackingPage({ form }: { form: ClaimReportForm }) {
     setListOnly(false)
   }
 
-  const tick = (id: string, label: string) => <CheckField key={blankKey(id)} label={`${label} is empty`} {...register(blankKey(id))} />
-
   /** The boxes of one field of the panel. */
   function renderField(id: string): ReactNode {
     const def = fieldOf(form, id)
@@ -200,7 +199,15 @@ export function ClaimTrackingPage({ form }: { form: ClaimReportForm }) {
         boxes.push(<DateField key={`${id}To`} control={control} name={`${id}To`} label={`${def.label} to`} />)
         break
     }
-    if (def.blank) boxes.push(tick(id, def.label))
+    if (def.blank) {
+      // The tick sits beside the field's box (the last one: "to" of a range; the group company box, not its "list" tick).
+      const at = id === 'groupCompany' ? 0 : boxes.length - 1
+      boxes[at] = (
+        <WithEmpty key={blankKey(id)} label={def.label} tick={register(blankKey(id))}>
+          {boxes[at]}
+        </WithEmpty>
+      )
+    }
     return boxes
   }
 
@@ -244,11 +251,8 @@ export function ClaimTrackingPage({ form }: { form: ClaimReportForm }) {
               )}
             </fieldset>
 
-            <fieldset>
-              <legend>Selection Criteria</legend>
-              {lookups.isError && <p role="alert">{errorMessage(lookups.error)}</p>}
-              {(chosen?.criteria ?? []).map((id) => renderField(id))}
-            </fieldset>
+            {lookups.isError && <p role="alert">{errorMessage(lookups.error)}</p>}
+            <CriteriaFrame>{(chosen?.criteria ?? []).map((id) => renderField(id))}</CriteriaFrame>
           </>
         )}
 

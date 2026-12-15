@@ -15,6 +15,8 @@ import { closeTab, HOME_PATH, MAIN_MENU_PATH, openTab, tabTitle } from './pageTa
 import type { PageTab } from './pageTabs'
 import { ScreenTabContext } from './screenTab'
 import { useIdle, useMenuFit, usePanelZoom } from './shellHooks'
+import { useDragScroll } from './dragScroll'
+import { useFullScreen } from './fullScreen'
 
 const storageKey = 'genisis.menu'
 const tabsKey = 'genisis.tabs'
@@ -83,6 +85,9 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
   // The main menu whose screens the Menu frame shows, or null when the frame is closed.
   const [frame, setFrame] = useState<string | null>(null)
   const { zoom, reset: resetZoom } = usePanelZoom(menuRef)
+  const contentRef = useRef<HTMLElement>(null)
+  useDragScroll(contentRef)
+  const fullScreen = useFullScreen()
 
   const routes = useMemo(() => createRoutesFromChildren(pages), [pages])
   const onHome = pathname === HOME_PATH
@@ -215,9 +220,26 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
   const render = (node: MenuNode, path: string, depth: number) => {
     if (node.kind === 'link') {
       return (
-        <NavLink key={path} to={tabs.find((t) => t.path === node.to)?.url ?? node.to} end className={`menu-link depth-${depth}`} onClick={() => setFrame(null)}>
+        <NavLink
+          key={path}
+          to={tabs.find((t) => t.path === node.to)?.url ?? node.to}
+          end
+          className={`menu-link depth-${depth}${node.divider ? ' menu-divider' : ''}`}
+          onClick={() => setFrame(null)}
+        >
           {node.label}
         </NavLink>
+      )
+    }
+    // A fixed heading (Accounts & Finance > MCO Fee Billing, Finance): a label over its screens, always open.
+    if (node.heading) {
+      return (
+        <div key={path} className={`menu-heading-group depth-${depth}`} role="group" aria-label={node.label}>
+          <div className={node.disabled ? 'menu-heading no-rights' : 'menu-heading'} title={node.disabled ? noRights : undefined}>
+            {node.label}
+          </div>
+          {!node.disabled && <div className="menu-children">{node.children.map((c) => render(c, `${path}/${c.label}`, depth + 1))}</div>}
+        </div>
       )
     }
     if (node.disabled) {
@@ -292,6 +314,18 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
           <Icon name="home" />
           <span>Home</span>
         </NavLink>
+        {fullScreen.supported && (
+          <button
+            type="button"
+            className="icon-button appbar-fullscreen"
+            onClick={fullScreen.toggle}
+            aria-pressed={fullScreen.on}
+            aria-label={fullScreen.on ? 'Leave full screen' : 'Full screen'}
+            title={fullScreen.on ? 'Leave full screen (Esc): show the browser bars again' : 'Full screen: hide the browser tabs, address and bookmark bars'}
+          >
+            <Icon name={fullScreen.on ? 'shrink' : 'expand'} />
+          </button>
+        )}
         <ExportJobs />
         <ThemeSwitcher />
         <span className="appbar-user">{session?.user.userName}</span>
@@ -353,7 +387,7 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
           <div className="menu-children">{frameNode.children.map((c) => render(c, `${frameNode.label}/${c.label}`, 1))}</div>
         </aside>
       )}
-      <main className="content">
+      <main className="content" ref={contentRef}>
         {onHome && <HomePage onEnter={enter} />}
         {!onHome && tabs.length > 0 && (
           <div className="page-tabs" role="tablist" aria-label="Open screens">
@@ -375,7 +409,7 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
                 </div>
               ))}
             </div>
-            <button type="button" className="ghost page-tabs-close-all" onClick={closeAll}>
+            <button type="button" className="link page-tabs-close-all" onClick={closeAll}>
               Close All Tabs
             </button>
           </div>

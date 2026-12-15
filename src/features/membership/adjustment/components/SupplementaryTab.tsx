@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { FormField } from '../../../../components/common/FormField'
-import { formatDate, formatMoney } from '../../../../lib/format'
+import { formatMoney } from '../../../../lib/format'
+import { Col, Cols, ReadOnly } from '../../components/DesktopForm'
 import { CoveredAction, EndorsementType, Messages, MALE_SALUTATION, OPTIONS, SALUTATIONS, editsPrincipal } from '../constants'
 import { text } from '../memberForm'
 import type { FormRow, FormValue, Option } from '../types'
@@ -25,201 +27,235 @@ interface SupplementaryTabProps {
   onClear: () => void
 }
 
+/** A form date (yyyy-mm-dd) or API date as the desktop shows it, dd/mm/yyyy. */
+const showDate = (value: FormValue | undefined) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(text(value ?? null))
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : text(value ?? null)
+}
+
 const statusLabel = (person: FormRow) =>
   person.action === CoveredAction.Remove ? 'to delete' : person.action === CoveredAction.Cancel ? 'to cancel' : text(person.status)
 
-/** Supplementary tab: covered persons, plus the Add / Edit form of the supplementary endorsements. */
+/**
+ * Supplementary tab, laid out as on the desktop: the supplementary's fields in four columns with Add / Remove / Update / Clear / Cancel beside them,
+ * and the covered persons under them. Picking a person shows it; under Amendment or Plan Change it opens it for editing.
+ */
 export function SupplementaryTab(props: SupplementaryTabProps) {
   const { covered, endorsementType: type, editing, busy, person, personIndex } = props
   const editPrincipal = editing && editsPrincipal(type)
-  const adding = personIndex === null
+  const [viewIndex, setViewIndex] = useState<number | null>(covered.length > 0 ? 0 : null)
+  const selectedIndex = personIndex ?? (person ? null : viewIndex)
+  const shown: FormRow | null = person ?? (viewIndex !== null ? (covered[viewIndex] ?? null) : null)
+  const adding = person !== null && personIndex === null
+  const open = person !== null && editing && (type === EndorsementType.AddSupplementary || !adding)
+  const selected = selectedIndex !== null ? covered[selectedIndex] : null
 
   const confirmMark = (index: number, row: FormRow, action: string) =>
     window.confirm(Messages.confirm) && props.onMark(index, row.action === action ? null : action)
 
+  function pick(index: number) {
+    setViewIndex(index)
+    if (editPrincipal && covered[index].coverId) props.onEdit(index)
+  }
+
   const set = (key: string, value: FormValue) => person && props.onPersonChange({ ...person, [key]: value })
-  const field = (key: string, label: string, options: { type?: string; maxLength?: number; disabled?: boolean } = {}) => (
+  const field = (key: string, label: string, options: { type?: string; maxLength?: number; disabled?: boolean; num?: boolean } = {}) => (
     <FormField label={label}>
       <input
-        type={options.type ?? 'text'}
-        value={text(person?.[key])}
+        type={open ? (options.type ?? 'text') : 'text'}
+        className={open ? undefined : `ro${options.num ? ' num' : ''}`}
+        readOnly={!open}
+        value={open ? text(shown?.[key]) : options.type === 'date' ? showDate(shown?.[key]) : options.num ? formatMoney(shown?.[key]) : text(shown?.[key])}
         maxLength={options.maxLength}
-        disabled={options.disabled || busy}
+        disabled={open && (options.disabled || busy)}
         onChange={(e) => set(key, e.target.value)}
         onBlur={key === 'dateOfBirth' || key === 'planCode' ? () => person && props.onPersonBlur(person) : undefined}
       />
     </FormField>
   )
-  const select = (key: string, label: string, options: Option[]) => (
-    <FormField label={label}>
-      <select value={text(person?.[key])} disabled={busy} onChange={(e) => set(key, e.target.value)}>
-        <option value="" />
-        {options.map((o) => (
-          <option key={o.code} value={o.code}>
-            {o.code} - {o.name}
-          </option>
-        ))}
-      </select>
+  const select = (key: string, label: string, options: Option[], disabled = false) =>
+    open ? (
+      <FormField label={label}>
+        <select value={text(shown?.[key])} disabled={disabled || busy} onChange={(e) => set(key, e.target.value)}>
+          <option value="" />
+          {options.map((o) => (
+            <option key={o.code} value={o.code}>
+              {o.code} - {o.name}
+            </option>
+          ))}
+        </select>
+      </FormField>
+    ) : (
+      <ReadOnly label={label} value={text(shown?.[key])} />
+    )
+  const area = (key: string, label: string) => (
+    <FormField label={label} wide>
+      <textarea rows={3} className={open ? undefined : 'ro'} readOnly={!open} value={text(shown?.[key])} disabled={open && busy} onChange={(e) => set(key, e.target.value)} />
     </FormField>
   )
 
+  const canRemove = editing && type === EndorsementType.DeleteSupplementary && !!selected?.coverId
+  const canCancel = editing && type === EndorsementType.CancelSupplementary && !!selected?.coverId
+  const removesNew = selected?.action === CoveredAction.Add
   return (
-    <div className="registration">
-      <div className="table-wrap">
-        <table className="grid">
-          <thead>
-            <tr>
-              <th>Cover</th>
-              <th>Name</th>
-              <th>Sal.</th>
-              <th>IC</th>
-              <th>DOB</th>
-              <th>Sex</th>
-              <th>A/C</th>
-              <th>Rel</th>
-              <th>Plan</th>
-              <th>Status</th>
-              <th>Eff</th>
-              <th>Exp</th>
-              <th className="num">Annual</th>
-              <th className="num">Available</th>
-              <th className="num">MCO</th>
-              <th className="num">Premium</th>
-              <th className="action-cell">
-                <span className="visually-hidden">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {covered.map((row, index) => (
-              <tr
-                key={row.coverId ? text(row.coverId) : `new-${text(row.icBcPp)}-${text(row.name)}`}
-                className={index === personIndex ? 'selected' : undefined}
-              >
-                <td>{text(row.coverId) || 'new'}</td>
-                <td>{text(row.name)}</td>
-                <td>{text(row.salutation)}</td>
-                <td>{text(row.icBcPp)}</td>
-                <td>{formatDate(row.dateOfBirth)}</td>
-                <td>{text(row.sex)}</td>
-                <td>{text(row.adultChild)}</td>
-                <td>{text(row.relationship)}</td>
-                <td>{text(row.planCode)}</td>
-                <td>{statusLabel(row)}</td>
-                <td>{formatDate(row.effectiveDate)}</td>
-                <td>{formatDate(row.expiryDate)}</td>
-                <td className="num">{formatMoney(row.annualLimit)}</td>
-                <td className="num">{formatMoney(row.availableLimit)}</td>
-                <td className="num">{formatMoney(row.mco)}</td>
-                <td className="num">{formatMoney(row.premium)}</td>
-                <td className="action-cell">
-                  {editPrincipal && row.coverId && (
-                    <Button variant="link" onClick={() => props.onEdit(index)}>
-                      Edit
-                    </Button>
-                  )}
-                  {editing && type === EndorsementType.DeleteSupplementary && row.coverId && (
-                    <Button variant="link" onClick={() => confirmMark(index, row, CoveredAction.Remove)}>
-                      {row.action === CoveredAction.Remove ? 'Undo' : 'Remove'}
-                    </Button>
-                  )}
-                  {editing && type === EndorsementType.CancelSupplementary && row.coverId && (
-                    <Button variant="link" onClick={() => confirmMark(index, row, CoveredAction.Cancel)}>
-                      {row.action === CoveredAction.Cancel ? 'Undo' : 'Cancel'}
-                    </Button>
-                  )}
-                  {row.action === CoveredAction.Add && (
-                    <Button variant="link" onClick={() => props.onRemoveNew(index)}>
-                      Remove
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <>
+      <div className="dk-with-side">
+        <div>
+          <Cols count={4}>
+            <Col>
+              {open ? (
+                <FormField label="Salutation">
+                  <select
+                    value={text(person!.salutation)}
+                    disabled={busy}
+                    onChange={(e) => props.onPersonChange({ ...person!, salutation: e.target.value, sex: e.target.value === MALE_SALUTATION ? 'M' : 'F' })}
+                  >
+                    {SALUTATIONS.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              ) : (
+                <ReadOnly label="Salutation" value={text(shown?.salutation)} />
+              )}
+              {select('relationship', "R'Ship *", props.relationships)}
+              {select('adultChild', 'Adult/Child', OPTIONS.adultChild, adding)}
+              <ReadOnly label="Bal. Limit" value={formatMoney(shown?.availableLimit)} num />
+              {field('rbAmount', 'R&B Amt', { type: 'number', num: true, disabled: adding })}
+              {field('payorPremiumGross', 'Pay Prem Gross', { type: 'number', num: true, disabled: adding })}
+              {field('payorMcoGross', 'Pay MCO Gross', { type: 'number', num: true })}
+              {field('policyDisc', 'Policy Disc.', { type: 'number' })}
+              {field('familyDiscountAmount', 'Pol. Disc. Amt', { type: 'number', num: true })}
+              {field('loadingPremium', 'Loading Prem', { type: 'number', num: true })}
+              {field('previousPlanCode', 'P. Pln Code', { maxLength: 25, disabled: adding })}
+            </Col>
+            <Col>
+              {field('name', 'Name *', { maxLength: 100 })}
+              {field('dateOfBirth', 'DOB *', { type: 'date', disabled: !adding && !editsPrincipal(type) })}
+              {select('sex', 'Sex *', OPTIONS.sex)}
+              <ReadOnly label="Supp Lmt" value={formatMoney(shown?.annualLimit)} num />
+              {select('staffDiscount', 'Disc Req', OPTIONS.noYes, adding)}
+              {field('payorPremiumNet', 'Pay Prem Net', { type: 'number', num: true })}
+              {field('payorMcoNet', 'Pay MCO Net', { type: 'number', num: true })}
+              {field('renewalDisc', 'Renewal Disc.', { type: 'number' })}
+              {field('renewalDiscountAmount', 'Ren. Disc. Amt', { type: 'number', num: true })}
+              {field('underwritingExcess', 'Und Excess', { type: 'number', num: true })}
+              {field('previousInsurer', 'T/O Ins', { maxLength: 60, disabled: adding })}
+            </Col>
+            <Col>
+              {field('planCode', 'PLN Code', { maxLength: 4, disabled: !adding })}
+              {field('payorRemarks', 'Pay Remark', { maxLength: 60, disabled: adding })}
+              {field('payorMemberNo', 'Pay MBM No', { maxLength: 8, disabled: adding })}
+              {field('clientNo', 'Client No', { maxLength: 50, disabled: adding })}
+              {field('premium', 'Premium', { type: 'number', num: true, disabled: adding })}
+              {area('allergic', 'Allergic')}
+            </Col>
+            <Col>
+              {field('icBcPp', 'IC Num *', { maxLength: 30 })}
+              {field('effectiveDate', 'EffDate', { type: 'date', disabled: adding })}
+              {field('expiryDate', 'ExpDate', { type: 'date', disabled: adding })}
+              {field('payorSeqNo', 'Pay Seq', { maxLength: 2, disabled: adding })}
+              {field('clientId', 'Client ID', { maxLength: 15, disabled: adding })}
+              {field('claimNonPayFrom', 'Clm Non-Pay From', { type: 'date' })}
+              {field('claimNonPayTo', 'Clm Non-Pay To', { type: 'date' })}
+              {area('exclusion', 'Supplementary Warranty')}
+            </Col>
+          </Cols>
+          <Cols count={3} className="dk-limits">
+            <Col>
+              {field('generalWaitingDays', 'General WP (days)', { type: 'number', disabled: adding })}
+              {field('generalWaitingEnd', 'General WP End', { type: 'date', disabled: adding })}
+            </Col>
+            <Col>
+              {field('preExistingWaitingDays', 'Pre-Ex WP (days)', { type: 'number', disabled: adding })}
+              {field('preExistingWaitingEnd', 'Pre-Ex WP End', { type: 'date', disabled: adding })}
+            </Col>
+            <Col>
+              {field('specificIllnessWaitingDays', 'Spec. Ill WP (days)', { type: 'number', disabled: adding })}
+              {field('specificIllnessWaitingEnd', 'Spec. Ill WP End', { type: 'date', disabled: adding })}
+            </Col>
+          </Cols>
+        </div>
+        <div className="dk-side" role="group" aria-label="Supplementary commands">
+          <Button variant="ghost" disabled={!open || !adding} onClick={props.onAdd}>
+            Add
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={selectedIndex === null || !(canRemove || removesNew)}
+            onClick={() => selectedIndex !== null && (removesNew ? props.onRemoveNew(selectedIndex) : confirmMark(selectedIndex, selected!, CoveredAction.Remove))}
+          >
+            {selected?.action === CoveredAction.Remove ? 'Undo Remove' : 'Remove'}
+          </Button>
+          <Button variant="ghost" disabled={!open || adding} onClick={props.onUpdate}>
+            Update
+          </Button>
+          <Button variant="ghost" disabled={!person} onClick={props.onClear}>
+            Clear
+          </Button>
+          <Button variant="ghost" disabled={selectedIndex === null || !canCancel} onClick={() => selectedIndex !== null && confirmMark(selectedIndex, selected!, CoveredAction.Cancel)}>
+            {selected?.action === CoveredAction.Cancel ? 'Undo Cancel' : 'Cancel'}
+          </Button>
+        </div>
       </div>
-      {covered.length === 0 && <p className="muted">No supplementary members.</p>}
 
-      {person && editing && (type === EndorsementType.AddSupplementary || !adding) && (
-        <fieldset>
-          <legend>{adding ? 'Add Supplementary' : `Supplementary ${text(person.coverId)}`}</legend>
-          <FormField label="Salutation">
-            <select
-              value={text(person.salutation)}
-              disabled={busy}
-              onChange={(e) => props.onPersonChange({ ...person, salutation: e.target.value, sex: e.target.value === MALE_SALUTATION ? 'M' : 'F' })}
-            >
-              {SALUTATIONS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
+      {covered.length === 0 ? (
+        <p className="muted">No supplementary members.</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="grid">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>IC No.</th>
+                <th>Birthdate</th>
+                <th>Sex</th>
+                <th>Adult/Child</th>
+                <th>Relationship</th>
+                <th>PlnCode</th>
+                <th>Status</th>
+                <th>ID</th>
+                <th>EffDate</th>
+                <th>ExpDate</th>
+                <th className="num">Annual</th>
+                <th className="num">Available</th>
+                <th className="num">MCO</th>
+                <th className="num">Premium</th>
+              </tr>
+            </thead>
+            <tbody>
+              {covered.map((row, index) => (
+                <tr
+                  key={row.coverId ? text(row.coverId) : `new-${text(row.icBcPp)}-${text(row.name)}`}
+                  className={index === selectedIndex ? 'clickable selected' : 'clickable'}
+                  tabIndex={0}
+                  onClick={() => pick(index)}
+                  onKeyDown={(e) => e.key === 'Enter' && pick(index)}
+                >
+                  <td>{text(row.name)}</td>
+                  <td>{text(row.icBcPp)}</td>
+                  <td>{showDate(row.dateOfBirth)}</td>
+                  <td>{text(row.sex)}</td>
+                  <td>{text(row.adultChild)}</td>
+                  <td>{text(row.relationship)}</td>
+                  <td>{text(row.planCode)}</td>
+                  <td>{statusLabel(row)}</td>
+                  <td>{text(row.coverId) || 'new'}</td>
+                  <td>{showDate(row.effectiveDate)}</td>
+                  <td>{showDate(row.expiryDate)}</td>
+                  <td className="num">{formatMoney(row.annualLimit)}</td>
+                  <td className="num">{formatMoney(row.availableLimit)}</td>
+                  <td className="num">{formatMoney(row.mco)}</td>
+                  <td className="num">{formatMoney(row.premium)}</td>
+                </tr>
               ))}
-            </select>
-          </FormField>
-          {field('name', 'Name *', { maxLength: 100 })}
-          {field('icBcPp', 'IC/BC/PP *', { maxLength: 30 })}
-          {field('dateOfBirth', 'Date of Birth *', { type: 'date', disabled: !adding && !editsPrincipal(type) })}
-          {select('sex', 'Sex *', OPTIONS.sex)}
-          {!adding && select('adultChild', 'Adult/Child', OPTIONS.adultChild)}
-          {select('relationship', 'Relationship *', props.relationships)}
-          {field('planCode', 'Plan Code', { maxLength: 4, disabled: !adding })}
-          {field('effectiveDate', 'Eff Date', { type: 'date', disabled: adding })}
-          {field('expiryDate', 'Exp Date', { type: 'date', disabled: adding })}
-          {field('underwritingExcess', 'Und. Excess', { type: 'number' })}
-          {field('claimNonPayFrom', 'Claim Non-Pay From', { type: 'date' })}
-          {field('claimNonPayTo', 'Claim Non-Pay To', { type: 'date' })}
-          {field('renewalDisc', 'Renewal Disc %', { type: 'number' })}
-          {field('policyDisc', 'Policy Disc %', { type: 'number' })}
-          {field('renewalDiscountAmount', 'Renewal Disc Amt', { type: 'number' })}
-          {field('familyDiscountAmount', 'Policy Disc Amt', { type: 'number' })}
-          {field('loadingPremium', 'Loading Premium', { type: 'number' })}
-          {field('payorPremiumNet', 'Payor Prem Nett', { type: 'number' })}
-          {field('payorMcoGross', 'Payor MCO Gross', { type: 'number' })}
-          {field('payorMcoNet', 'Payor MCO Nett', { type: 'number' })}
-          {!adding && (
-            <>
-              {field('premium', 'Premium', { type: 'number' })}
-              {field('payorPremiumGross', 'Payor Prem Gross', { type: 'number' })}
-              {field('previousPlanCode', 'Previous Plan', { maxLength: 25 })}
-              {field('rbAmount', 'R&B Amount', { type: 'number' })}
-              {field('payorRemarks', 'Payor Remarks', { maxLength: 60 })}
-              {field('previousInsurer', 'Previous Insurer', { maxLength: 60 })}
-              {field('generalWaitingDays', 'General WP (days)', { type: 'number' })}
-              {field('generalWaitingEnd', 'General WP End', { type: 'date' })}
-              {field('preExistingWaitingDays', 'Pre-Existing WP (days)', { type: 'number' })}
-              {field('preExistingWaitingEnd', 'Pre-Existing WP End', { type: 'date' })}
-              {field('specificIllnessWaitingDays', 'Specific Illness WP (days)', { type: 'number' })}
-              {field('specificIllnessWaitingEnd', 'Specific Illness WP End', { type: 'date' })}
-              {select('staffDiscount', 'Staff Discount', OPTIONS.noYes)}
-              {field('payorMemberNo', 'Payor Member No', { maxLength: 8 })}
-              {field('payorSeqNo', 'Payor Seq No', { maxLength: 2 })}
-              {field('clientNo', 'Client No', { maxLength: 50 })}
-              {field('clientId', 'Client ID', { maxLength: 15 })}
-            </>
-          )}
-          <FormField label="Allergic" wide>
-            <textarea rows={2} value={text(person.allergic)} disabled={busy} onChange={(e) => set('allergic', e.target.value)} />
-          </FormField>
-          <FormField label="Exclusion" wide>
-            <textarea rows={2} value={text(person.exclusion)} disabled={busy} onChange={(e) => set('exclusion', e.target.value)} />
-          </FormField>
-          <div className="actions">
-            {adding ? (
-              <Button variant="ghost" onClick={props.onAdd}>
-                Add
-              </Button>
-            ) : (
-              <Button variant="ghost" onClick={props.onUpdate}>
-                Update
-              </Button>
-            )}
-            <Button variant="link" onClick={props.onClear}>
-              Clear
-            </Button>
-          </div>
-        </fieldset>
+            </tbody>
+          </table>
+        </div>
       )}
-    </div>
+      {editPrincipal && <p className="muted">Pick a supplementary in the list to change it, then Update.</p>}
+    </>
   )
 }

@@ -132,7 +132,7 @@ check(
 await t.go('/contribution-billing/mco-reinstatement')
 check('screen: title', (await page.$eval('h2', (e) => e.textContent)) === 'MCO Reinstatement Invoice')
 const side = await page.$$eval('.sidebar a', (els) => els.map((e) => e.textContent.trim()))
-check('menu: MCO Reinstatement is a link in the Contribution Billing menu', side.includes('MCO Reinstatement'), side.join('|'))
+check('menu: MCO Reinstatement is a link in the Accounts & Finance menu', side.includes('MCO Reinstatement'), side.join('|'))
 check('screen: Preview and Print are off until a search found something', (await t.isDisabled('Preview')) && (await t.isDisabled('Print')))
 await t.click('Search', 400)
 check('screen: Search without criteria says so', (await t.errors()).includes('Please Enter MCO Criteria!'), JSON.stringify(await t.errors()))

@@ -41,6 +41,14 @@ export function HelpPanel({ context, onClose }: { context: HelpContext; onClose:
               <strong>Main Menu</strong> at its top closes them all. The <strong>☰</strong> button hides the menu to give the page more room.
             </li>
             <li>
+              <strong>Move a panel with the mouse:</strong> press on an empty part of a page, panel or list (not on a box or button) and drag; it moves with the
+              mouse, sideways and up or down, as well as with the scroll bars.
+            </li>
+            <li>
+              <strong>Full screen</strong> (the corners button in the top bar) hides the browser's tabs, address and bookmark bars so the application uses the
+              whole screen. Press it again, or Esc, to bring them back.
+            </li>
+            <li>
               Each screen opens in its own <strong>tab</strong> above the page and keeps what you typed until you close it (✕), so you can move between screens.{' '}
               <strong>Close All Tabs</strong> closes them all. At most 15 stay open; opening one more closes the one used longest ago.
             </li>

@@ -217,8 +217,8 @@ button.zoom-pill { min-height: 0; padding: 3px 10px; border-radius: 999px; font-
 /* Page titles: the dark title bar of the legacy forms, as Genesis FIS shows it. */
 .tab-panel > :first-child > h2:first-child, .content .screen-head > h2 { margin: 0 0 12px; padding: 9px 16px; border-radius: 6px; background: var(--title-bar); color: var(--on-accent);
   text-align: center; font-size: 17px; font-weight: 650; letter-spacing: 0.2px; }
-.content .screen-head > h2 { margin-bottom: 4px; }
-.content .screen-head > p { text-align: center; }
+.content .screen-head > h2 { margin: 0; }
+.content .screen-head { margin-bottom: 12px; }
 
 /* Theme menu (theme/ThemeSwitcher.tsx). */
 .theme-switcher { position: relative; display: flex; gap: 2px; }
@@ -587,3 +587,121 @@ button:not(.link):not(.icon-button):not(.menu-group-head):not(.menu-home):not(.p
 .export-job button.export-job-cancel { background: none; border: 0; color: inherit; padding: 0 4px; min-height: 0; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .export-job-spinner { animation: none; } }
 .list-panel .export-menu-list { left: auto; right: 0; }
+
+/* ---- Membership screens laid out like the desktop forms (Enquiry, Adjustment): a band per desktop frame, labels beside the boxes, columns as on the
+   desktop, the tab strip, and the command bar at the bottom. Web colours and controls; only the arrangement follows the desktop. ---- */
+.dk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; --control-h: 30px; container-type: inline-size; }
+.dk-band, .dk-panel, .dk-actions { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
+.dk-band { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 8px 14px; }
+.dk-band .dk-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dk-band .form-field { --dk-label: auto; }
+.dk-band input:not([type='date']) { width: 150px; }
+.dk-band input.short, .dk-band select.short { width: 110px; }
+.dk-panel { padding: 10px 14px; }
+.dk-cols { display: grid; grid-template-columns: repeat(var(--dk-cols, 3), minmax(0, 1fr)); gap: 6px 24px; align-items: start; }
+.dk-cols.templated { grid-template-columns: var(--dk-template); }
+.dk-cols + .dk-cols { margin-top: 10px; }
+.dk-col { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.dk-span-2 { grid-column: span 2; }
+.dk-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 14px; }
+.dk .form-field { grid-template-columns: var(--dk-label, 108px) minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; }
+.dk .form-field > span { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk .form-field.stack, .dk .form-field.wide { grid-template-columns: minmax(0, 1fr); align-items: start; grid-column: auto; }
+.dk .form-field input, .dk .form-field select { min-width: 0; padding-block: 2px; }
+.dk input.ro, .dk textarea.ro { background: var(--locked); color: var(--text); border-color: var(--border); }
+.dk input.ro:focus-visible, .dk textarea.ro:focus-visible { box-shadow: var(--ring); }
+.dk input.num { text-align: right; }
+.dk .ro.flag { background: var(--warn-soft); border-color: var(--warn-border); }
+.dk textarea { resize: vertical; }
+.dk-strip { padding: 5px 10px; border-radius: 6px; background: var(--warn-soft); border: 1px solid var(--warn-border); font-size: 13px; }
+.dk-strip.critical { background: var(--danger-soft); border-color: var(--danger); }
+.dk .tabs { flex-wrap: wrap; }
+.dk .tabs button { white-space: nowrap; padding: 8px 12px; }
+.dk .tab-body { min-height: 260px; padding: 12px 14px; }
+.dk .tab-body > .dk-cols + .table-wrap, .dk .tab-body > .dk-cols + p { margin-top: 12px; }
+.dk-with-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+.dk-side { display: grid; gap: 6px; align-content: start; }
+.dk-side > button { min-width: 96px; }
+.dk-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 8px 14px; }
+.dk-actions .spacer { flex: 1; }
+.dk-message { margin: 0; }
+@container (max-width: 920px) {
+  .dk-cols, .dk-cols.templated { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dk-span-2 { grid-column: auto; }
+}
+@container (max-width: 560px) {
+  .dk-cols, .dk-cols.templated, .dk-pair, .dk-with-side { grid-template-columns: minmax(0, 1fr); }
+  .dk .form-field { grid-template-columns: minmax(0, 1fr); }
+}
+.dk-band input.ro { width: 100px; }
+.dk-pair .form-field { --dk-label: 96px; }
+.dk-limits { --dk-label: 132px; padding-top: 10px; border-top: 1px solid var(--row-line); }
+/* Fixed sub-menu headings (Accounts & Finance > MCO Fee Billing, Finance): a label, always open, over its screens. */
+.menu-heading-group + .menu-heading-group { margin-top: 6px; border-top: 1px solid var(--row-line); }
+.menu-heading { margin: 1px 8px; padding: 10px 12px 4px 28px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-strong); }
+.menu-heading.no-rights { color: var(--text-muted); opacity: 0.55; }
+/* A line between groups of screens in one menu (Worksheet: entry screens, then send and tracking). */
+.menu-link.menu-divider { margin-top: 8px; position: relative; }
+.menu-link.menu-divider::before { content: ""; position: absolute; left: 12px; right: 12px; top: -5px; border-top: 1px solid var(--border); }
+/* Member Enquiry > Plan Notes: the plan's wording as written (numbered lists, blank lines kept). */
+.dk-notes { display: grid; gap: 10px; }
+.dk-note { margin: 0; padding: 10px 12px; white-space: pre-wrap; background: var(--warn-soft); border: 1px solid var(--warn-border); border-radius: 6px; font-size: 13px; line-height: 1.5; }
+.dk-notes-title { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+/* Member Enquiry > Print Report: only the report goes to paper, over as many pages as it needs. */
+.member-report header h3 { margin: 0 0 2px; font-size: 18px; }
+.member-report header p { margin: 0; }
+.member-report-part { margin-top: 14px; break-inside: auto; }
+.member-report-part h4 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #999; padding-bottom: 2px; }
+.member-report-alert { margin: 8px 0 0; font-weight: 700; }
+@media print {
+  html:has(.member-report), html:has(.member-report) body, body:has(.member-report) .shell, body:has(.member-report) .content, body:has(.member-report) [role='tabpanel'] {
+    overflow: visible !important; height: auto !important; max-height: none !important;
+  }
+  .member-report { position: absolute; left: 0; top: 0; width: 100%; padding: 0 4mm; font-size: 11px; color: #000; background: #fff; }
+  .member-report .fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 12px; }
+  .member-report .field dd { border-bottom-color: #ccc; }
+  .member-report table.grid { font-size: 10px; width: 100%; }
+  .member-report table.grid th, .member-report table.grid td { padding: 2px 4px; }
+  .member-report table.grid tr { break-inside: avoid; }
+  .member-report table.grid th, .member-report table.grid td { white-space: normal; overflow-wrap: break-word; }
+  .member-report .table-wrap { max-height: none; overflow: visible; border: 0; }
+  .member-report .dk-note { background: none; border: 1px solid #999; font-size: 10.5px; }
+}
+
+/* P18: what a screen is for sits behind an info button at the right end of its title bar, not as a line under it. */
+.screen-head { position: relative; grid-template-columns: minmax(0, 1fr); }
+.content .screen-head > h2 { grid-row: 1; grid-column: 1; padding-left: 44px; padding-right: 44px; }
+.screen-info { grid-row: 1; grid-column: 1; justify-self: end; align-self: center; position: relative; margin-right: 8px; }
+button.screen-info-button { display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; background: none; color: var(--on-accent); opacity: 0.85; }
+button.screen-info-button:hover:not(:disabled), button.screen-info-button[aria-expanded='true'] { opacity: 1; background: rgb(255 255 255 / 18%); transform: none; }
+.screen-info-text { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: max-content; max-width: min(440px, 80vw); margin: 0; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); box-shadow: 0 6px 20px rgb(0 0 0 / 18%); font-size: 13px; line-height: 1.45; text-align: left; }
+
+/* P18: a lower open-screens strip: smaller tabs, and Close All Tabs as a link. */
+.page-tabs { gap: 6px; padding: 3px 10px 0 6px; }
+.page-tab { max-width: 220px; border-radius: 5px 5px 0 0; }
+.page-tab-link { padding: 4px 2px 4px 10px; font-size: 12.5px; }
+button.page-tab-close { width: 20px; height: 20px; margin-right: 3px; }
+button.page-tabs-close-all { min-height: 0; margin-bottom: 2px; padding: 2px 6px; font-size: 13px; font-weight: 600; color: var(--accent-strong); }
+/* Worksheet Adjustment (B2): limits typed on a version that cannot be saved are a trial. */
+.warn-note { margin: 0; padding: 8px 12px; border: 1px solid var(--warn-border); border-radius: 6px; background: var(--warn-soft); color: var(--text); }
+
+/* P19: the report screens' Selection Criteria: one compact grid, a bare "is empty" box beside its field with one label for all, Hide / Show. */
+.registration fieldset.crit-frame { display: block; padding: 8px 12px 10px; }
+.crit-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.crit-key { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
+.crit-key-box { width: 13px; height: 13px; border: 1.5px solid var(--text-2); border-radius: 3px; }
+.crit-frame.closed .crit-key { visibility: hidden; }
+.crit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; align-items: end; --control-h: 26px; }
+.crit-grid[hidden] { display: none; }
+.crit-grid .form-field { gap: 1px; font-size: 12px; min-width: 0; }
+.crit-grid .form-field > span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crit-grid input:not([type='checkbox']):not([type='radio']), .crit-grid select { height: 26px; min-height: 0; padding: 2px 6px; font-size: 12px; }
+.crit-grid .check-field { font-size: 11.5px; align-self: end; padding-bottom: 4px; }
+.crit { display: flex; align-items: flex-end; gap: 4px; min-width: 0; }
+.crit > :first-child { flex: 1; min-width: 0; }
+input.crit-empty { flex: none; width: 14px; height: 14px; margin: 0 0 6px; cursor: pointer; }
+
+/* Click and drag to move a panel (components/dragScroll.ts): the hand while dragging, and no text selected on the way. */
+body.drag-scrolling, body.drag-scrolling * { cursor: grabbing !important; user-select: none !important; }
+.appbar .appbar-fullscreen { color: var(--on-accent); }

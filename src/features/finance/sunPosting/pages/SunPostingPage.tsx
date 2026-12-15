@@ -286,7 +286,7 @@ export function SunPostingPage() {
   }
 
   return (
-    <PageShell title="SUN Posting" subtitle="Member Invoice Posting (journal MJC / MJD to SUN).">
+    <PageShell title="Acc Posting" subtitle="Member Invoice Posting (journal MJC / MJD to SUN).">
       {closed && (
         <p className="warning" role="alert">
           {closed} Posting is not available now; you can still search.

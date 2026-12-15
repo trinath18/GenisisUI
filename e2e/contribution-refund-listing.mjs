@@ -74,8 +74,8 @@ check(
 await t.go('/contribution-billing/refund-listing')
 check('screen: title', (await page.$eval('h2', (e) => e.textContent)) === 'MCO Refund Listing')
 check(
-  'menu: the Contribution Billing module is in the rail',
-  (await page.$$eval('.rail [aria-label]', (els) => els.map((e) => e.getAttribute('aria-label')))).includes('Contribution Billing'),
+  'menu: the Accounts & Finance module is in the rail',
+  (await page.$$eval('.rail [aria-label]', (els) => els.map((e) => e.getAttribute('aria-label')))).includes('Accounts & Finance'),
 )
 const side = await page.$$eval('.sidebar > *', (els) => els.map((e) => e.textContent.trim()))
 check(

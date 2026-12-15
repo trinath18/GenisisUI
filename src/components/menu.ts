@@ -10,23 +10,28 @@ export interface MenuItem {
   access: number
   /** The desktop sub-menu the item sits in (consecutive items with the same group form one sub-menu). */
   group?: string
+  /** A line above the item, setting it apart from the ones before (Worksheet's send and tracking screens). */
+  divider?: boolean
   /** The caption of the item's tab when its label does not say it well ("WS Registration" opens as "Worksheet Registration"). */
   tab?: string
 }
 
 export interface MenuSection {
   label: string
+  /** Its sub-menus are fixed headings, always open, rather than sub-menus that open and close (Accounts & Finance). */
+  headings?: boolean
   items: MenuItem[]
 }
 
 /** A link, or a group of links; a group the user has no right to any screen of is `disabled` (shown greyed out, with no children). */
-export type MenuNode = { kind: 'link'; label: string; to: string } | { kind: 'group'; label: string; children: MenuNode[]; disabled?: boolean }
+export type MenuNode =
+  { kind: 'link'; label: string; to: string; divider?: boolean } | { kind: 'group'; label: string; children: MenuNode[]; disabled?: boolean; heading?: boolean }
 
 export const menuSections: MenuSection[] = [
   {
     label: 'Membership',
     items: [
-      { to: '/membership/registration', label: 'Registration', access: Access.MembershipRegistration },
+      { to: '/membership/registration', label: 'Manual Registration', access: Access.MembershipRegistration, tab: 'Membership Registration' },
       { to: '/membership/adjustment', label: 'Adjustment', access: Access.MembershipAdjustment },
       { to: '/membership/enquiry', label: 'Enquiry', access: Access.MembershipEnquiry },
       { to: '/membership/leaflet-card', label: 'Leaflet & Card', access: Access.MembershipEnquiry },
@@ -40,16 +45,6 @@ export const menuSections: MenuSection[] = [
       { to: '/membership/upload-bordx', label: 'Upload Bordx', access: Access.MembershipUploadBordx },
       { to: '/membership/temp-registration', label: 'Temp MBM Reg', access: Access.MembershipRegistration },
       { to: '/membership/temp-adjustment', label: 'Temp MBM Adj', access: Access.MembershipAdjustment },
-    ],
-  },
-  {
-    // Desktop order of the Contribution Billing menu (the hidden items are not Required and not shown). Generate Invoice (Endorsement) is Generate Invoice by endorsement bordx date (its form is not in the source tree); Receipt MCO/Others is Finance > Invoice Receipt (Outstanding).
-    label: 'Contribution Billing',
-    items: [
-      { to: '/contribution-billing/generate-invoice', label: 'Generate Invoice', access: Access.ContributionInvoicing },
-      { to: '/contribution-billing/generate-invoice-endorsement', label: 'Generate Invoice (Endorsement)', access: Access.ContributionInvoicing },
-      { to: '/contribution-billing/mco-reinstatement', label: 'MCO Reinstatement', access: Access.ContributionInvoicing },
-      { to: '/contribution-billing/refund-listing', label: 'Refund Listing', access: Access.ContributionRefundListing },
     ],
   },
   {
@@ -82,30 +77,28 @@ export const menuSections: MenuSection[] = [
     ],
   },
   {
-    // Worksheet and Accounts & Tracking without sub-menus, the items named WS (Amendment No. 12); the desktop had both as sub-menus of Worksheet.
+    // Worksheet without sub-menus, the items named WS (Amendment No. 12). The desktop had Accounts & Tracking as a sub-menu of Worksheet; its three items are
+    // back in Worksheet, after a divider, and the separate Accounts & Tracking menu is gone.
     label: 'Worksheet',
     items: [
       { to: '/worksheet/registration', label: 'WS Registration', access: Access.WorksheetRegistration, tab: 'Worksheet Registration' },
       { to: '/worksheet/adjustment', label: 'WS Adjustment', access: Access.WorksheetAdjustment, tab: 'Worksheet Adjustment' },
       { to: '/worksheet/enquiry', label: 'WS Enquiry', access: Access.WorksheetEnquiry, tab: 'Worksheet Enquiry' },
-    ],
-  },
-  {
-    label: 'Accounts & Tracking',
-    items: [
-      { to: '/worksheet/send-to-accounts', label: 'WS Send to A/C', access: Access.WorksheetSendToAccounts, tab: 'Worksheet Send to A/C' },
+      { to: '/worksheet/send-to-accounts', label: 'WS Send to A/C', access: Access.WorksheetSendToAccounts, tab: 'Worksheet Send to A/C', divider: true },
       { to: '/worksheet/send-to-ar', label: 'WS Send to A/R', access: Access.WorksheetSendToAr, tab: 'Worksheet Send to A/R' },
       { to: '/worksheet/tracking', label: 'WS Tracking', access: Access.WorksheetTracking, tab: 'Worksheet Tracking' },
     ],
   },
   {
-    // Authorize Claims of the desktop menu: Claim Tracking > Claim Report 1, 3 and 4 (FrmClaimRpt, FrmClaimRpt3, FrmClaimRpt4; Claim Report 2 still to migrate) and DCU Tracking > Claim Report are built (the Jupiter report is the same form); Claim Pass to A/C opens Worksheet > Send to A/C: no form has its name, and FrmWksSendToAC ("Claims Send To A/C") is the form that passes claims to accounts.
-    label: 'Authorize Claims',
+    // P19: the desktop's Authorize Claims, renamed Claims Report and without sub-menus (Claim Tracking, DCU Tracking): five items. Claim Report 2 is the
+    // DCU Tracking > Claim Report (FrmDCUReport1).
+    label: 'Claims Report',
     items: [
-      { to: '/authorize/claim-report-1', label: 'Claim Report 1', access: Access.AuthorizeClaimTracking, group: 'Claim Tracking' },
-      { to: '/authorize/claim-report-3', label: 'Claim Report 3', access: Access.AuthorizeClaimTracking, group: 'Claim Tracking' },
-      { to: '/authorize/claim-report-4', label: 'Claim Report 4', access: Access.AuthorizeClaimTracking, group: 'Claim Tracking' },
-      { to: '/authorize/dcu-report', label: 'Claim Report', access: Access.AuthorizeDcuReport, group: 'DCU Tracking' },
+      { to: '/authorize/claim-report-1', label: 'Claim Report 1', access: Access.AuthorizeClaimTracking, tab: 'Claim Report 1' },
+      { to: '/authorize/dcu-report', label: 'Claim Report 2', access: Access.AuthorizeDcuReport, tab: 'Claim Report 2' },
+      { to: '/authorize/claim-report-3', label: 'Claim Report 3', access: Access.AuthorizeClaimTracking, tab: 'Claim Report 3' },
+      { to: '/authorize/claim-report-4', label: 'Claim Report 4', access: Access.AuthorizeClaimTracking, tab: 'Claim Report 4' },
+      // Claim Pass to A/C opens Worksheet > WS Send to A/C (FrmWksSendToAC, "Claims Send To A/C"), keeping that screen's tab.
       { to: '/worksheet/send-to-accounts', label: 'Claim Pass to A/C', access: Access.WorksheetSendToAccounts },
     ],
   },
@@ -134,17 +127,48 @@ export const menuSections: MenuSection[] = [
     ],
   },
   {
-    // Desktop order of the Finance menu; items still to migrate are shown disabled.
-    label: 'Finance',
+    // Accounts & Finance (Amendment: the desktop's Contribution Billing and Finance menus in one). Its sub-menus are fixed headings, always open: MCO Fee Billing
+    // (Contribution Billing, with Finance > SUN Posting renamed Acc Posting) and Finance. Generate Invoice (Endorsement) is Generate Invoice by endorsement bordx date
+    // (its form is not in the source tree); Receipt MCO/Others is Finance > Invoice Receipt (Outstanding).
+    label: 'Accounts & Finance',
+    headings: true,
     items: [
-      { to: '/finance/receipt-enquiry', label: 'Receipt Enquiry', access: Access.FinanceReceiptEnquiry },
-      { to: '/finance/invoice-receipt', label: 'Invoice Receipt (Outstanding)', access: Access.FinanceInvoiceReceipt },
-      { to: '/finance/short-payment', label: 'Short Payment Receipt', access: Access.FinanceShortPayment },
-      { to: '/finance/reverse-receipt', label: 'Reverse Receipt', access: Access.FinanceReverseReceipt },
-      { to: '/finance/receipt-manual', label: 'Notification / Suspension', access: Access.FinanceReceiptManual },
-      { to: '/finance/suspend-active', label: 'Suspend / Active', access: Access.FinanceSuspendActive },
-      { to: '/finance/electronic-banking', label: 'Electronic Banking', access: Access.FinanceElectronicBanking },
-      { to: '/finance/sun-posting', label: 'SUN Posting', access: Access.FinanceSunPosting },
+      {
+        to: '/contribution-billing/generate-invoice',
+        label: 'Generate Invoice',
+        access: Access.ContributionInvoicing,
+        group: 'MCO Fee Billing',
+        tab: 'Generate Invoice',
+      },
+      {
+        to: '/contribution-billing/generate-invoice-endorsement',
+        label: 'Generate Invoice (Endorsement)',
+        access: Access.ContributionInvoicing,
+        group: 'MCO Fee Billing',
+        tab: 'Generate Invoice (Endorsement)',
+      },
+      {
+        to: '/contribution-billing/mco-reinstatement',
+        label: 'MCO Reinstatement',
+        access: Access.ContributionInvoicing,
+        group: 'MCO Fee Billing',
+        tab: 'MCO Reinstatement',
+      },
+      {
+        to: '/contribution-billing/refund-listing',
+        label: 'Refund Listing',
+        access: Access.ContributionRefundListing,
+        group: 'MCO Fee Billing',
+        tab: 'MCO Refund Listing',
+      },
+      { to: '/finance/sun-posting', label: 'Acc Posting', access: Access.FinanceSunPosting, group: 'MCO Fee Billing', tab: 'Acc Posting' },
+      { to: '/finance/receipt-enquiry', label: 'Receipt Enquiry', access: Access.FinanceReceiptEnquiry, group: 'Finance' },
+      { to: '/finance/invoice-receipt', label: 'Invoice Receipt (Outstanding)', access: Access.FinanceInvoiceReceipt, group: 'Finance' },
+      { to: '/finance/short-payment', label: 'Short Payment Receipt', access: Access.FinanceShortPayment, group: 'Finance' },
+      { to: '/finance/reverse-receipt', label: 'Reverse Receipt', access: Access.FinanceReverseReceipt, group: 'Finance' },
+      { to: '/finance/receipt-manual', label: 'Notification / Suspension', access: Access.FinanceReceiptManual, group: 'Finance' },
+      { to: '/finance/suspend-active', label: 'Suspend / Active', access: Access.FinanceSuspendActive, group: 'Finance' },
+      { to: '/finance/electronic-banking', label: 'Electronic Banking', access: Access.FinanceElectronicBanking, group: 'Finance' },
     ],
   },
   {
@@ -178,7 +202,7 @@ export const menuSections: MenuSection[] = [
     ],
   },
   {
-    // The desktop's Posting > Invoice > Hospital and Member, without the sub-menu (Amendment No. 12). Member Invoice is Finance > SUN Posting (the same form, listed as another door).
+    // The desktop's Posting > Invoice > Hospital and Member, without the sub-menu (Amendment No. 12). Member Invoice is Accounts & Finance > Acc Posting (the same form, listed as another door).
     label: 'Posting',
     items: [
       { to: '/posting/invoice-hospital', label: 'Hospital Invoice', access: Access.PostingInvoiceHospital },
@@ -217,13 +241,13 @@ export function visibleMenu(sections: MenuSection[], hasAccess: (position: numbe
     let sub = null as Extract<MenuNode, { kind: 'group' }> | null
     for (const item of section.items) {
       const allowed = hasAccess(item.access)
-      const link: MenuNode = { kind: 'link', label: item.label, to: item.to }
+      const link: MenuNode = { kind: 'link', label: item.label, to: item.to, ...(item.divider ? { divider: true } : {}) }
       if (!item.group) {
         sub = null
         if (allowed) children.push(link)
       } else {
         if (sub?.label !== item.group) {
-          sub = { kind: 'group', label: item.group, children: [], disabled: true }
+          sub = { kind: 'group', label: item.group, children: [], disabled: true, ...(section.headings ? { heading: true } : {}) }
           children.push(sub)
         }
         if (allowed) {
