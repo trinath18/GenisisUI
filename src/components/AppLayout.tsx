@@ -14,7 +14,7 @@ import type { MenuNode } from './menu'
 import { closeTab, HOME_PATH, MAIN_MENU_PATH, openTab, tabTitle } from './pageTabs'
 import type { PageTab } from './pageTabs'
 import { ScreenTabContext } from './screenTab'
-import { useIdle, useMenuFit, usePanelZoom } from './shellHooks'
+import { useIdle, useMenuFit, usePageKeys, usePanelZoom, ZOOM_STEPS } from './shellHooks'
 import { useDragScroll } from './dragScroll'
 import { useFullScreen } from './fullScreen'
 
@@ -84,9 +84,10 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
   const frameRef = useRef<HTMLElement>(null)
   // The main menu whose screens the Menu frame shows, or null when the frame is closed.
   const [frame, setFrame] = useState<string | null>(null)
-  const { zoom, reset: resetZoom } = usePanelZoom(menuRef)
+  const { zoom, change: changeZoom, reset: resetZoom } = usePanelZoom(menuRef)
   const contentRef = useRef<HTMLElement>(null)
   useDragScroll(contentRef)
+  usePageKeys(contentRef)
   const fullScreen = useFullScreen()
 
   const routes = useMemo(() => createRoutesFromChildren(pages), [pages])
@@ -294,21 +295,42 @@ export function AppLayout({ pages }: { pages: ReactNode }) {
         <span className="appbar-title">Genesis</span>
         <span className="appbar-subtitle">TPA Management system</span>
         <span className="spacer" />
-        {(['page', 'menu'] as const).map(
-          (panel) =>
-            zoom[panel] !== 1 && (
-              <button
-                key={panel}
-                type="button"
-                className="zoom-pill"
-                onClick={() => resetZoom(panel)}
-                title={`${panel === 'page' ? 'Page' : 'Menu'} text size. Click to go back to 100% (Ctrl 0 over the ${panel}).${
-                  panel === 'menu' && menuZoom < zoom.menu ? ` Drawn at ${Math.round(menuZoom * 100)}% so the whole menu fits the window.` : ''
-                }`}
-              >
-                {panel === 'page' ? 'Page' : 'Menu'} {Math.round(zoom[panel] * 100)}%
-              </button>
-            ),
+        {!onHome && (
+          <span className="zoom-control" role="group" aria-label="Page size">
+            <button
+              type="button"
+              className="zoom-pill zoom-step"
+              onClick={() => changeZoom('page', -1)}
+              disabled={zoom.page <= ZOOM_STEPS[0]}
+              aria-label="Smaller (Ctrl -)"
+              title="Smaller (Ctrl -)"
+            >
+              −
+            </button>
+            <button type="button" className="zoom-pill" onClick={() => resetZoom('page')} title="Size of the screen. Click to go back to 100% (Ctrl 0).">
+              {Math.round(zoom.page * 100)}%
+            </button>
+            <button
+              type="button"
+              className="zoom-pill zoom-step"
+              onClick={() => changeZoom('page', 1)}
+              disabled={zoom.page >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
+              aria-label="Larger (Ctrl +)"
+              title="Larger (Ctrl +)"
+            >
+              +
+            </button>
+          </span>
+        )}
+        {zoom.menu !== 1 && (
+          <button
+            type="button"
+            className="zoom-pill"
+            onClick={() => resetZoom('menu')}
+            title={`Menu text size. Click to go back to 100% (Ctrl 0 over the menu).${menuZoom < zoom.menu ? ` Drawn at ${Math.round(menuZoom * 100)}% so the whole menu fits the window.` : ''}`}
+          >
+            Menu {Math.round(zoom.menu * 100)}%
+          </button>
         )}
         <NavLink to={HOME_PATH} end className="appbar-home" title="Home page">
           <Icon name="home" />

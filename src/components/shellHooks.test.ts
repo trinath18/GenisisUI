@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitZoom, MENU_FIT_FLOOR, stepZoom, zoomDirection, ZOOM_STEPS } from './shellHooks'
+import { fitZoom, keepsPagingKeys, MENU_FIT_FLOOR, pageDirection, stepZoom, zoomDirection, ZOOM_STEPS } from './shellHooks'
 
 const key = (key: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; code: string }> = {}) => ({
   key,
@@ -52,5 +52,31 @@ describe('the menu fit', () => {
   it('ignores a menu not yet laid out', () => {
     expect(fitZoom(1.25, 0, 800)).toBe(1.25)
     expect(fitZoom(1.25, 500, 0)).toBe(1.25)
+  })
+})
+
+describe('Page Up / Page Down', () => {
+  const key = (k: string, mods: Partial<Record<'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey', boolean>> = {}) => ({
+    key: k,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    ...mods,
+  })
+
+  it('moves the screen a screenful down or up', () => {
+    expect(pageDirection(key('PageDown'))).toBe(1)
+    expect(pageDirection(key('PageUp'))).toBe(-1)
+  })
+
+  it('leaves other keys and modified presses alone', () => {
+    expect(pageDirection(key('ArrowDown'))).toBeNull()
+    expect(pageDirection(key('PageDown', { ctrlKey: true }))).toBeNull()
+    expect(pageDirection(key('PageUp', { shiftKey: true }))).toBeNull()
+  })
+
+  it('leaves the key to nothing focused', () => {
+    expect(keepsPagingKeys(null)).toBe(false)
   })
 })

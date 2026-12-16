@@ -81,7 +81,40 @@ export function usePanelZoom(menu: React.RefObject<HTMLElement | null>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menu])
 
-  return { zoom, reset: (panel: ZoomPanel) => change(panel, 0) }
+  return { zoom, change, reset: (panel: ZoomPanel) => change(panel, 0) }
+}
+
+// ---- Page Up / Page Down: move the screen shown up or down by a screenful, wherever the keyboard focus is (a box, a button), except where the key has its own
+// use: a multi-line text box, a drop-down list, or an open dialog.
+
+/** What a key press does to the screen: 1 a screenful down, -1 up, null not a paging key. */
+export function pageDirection(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>): 1 | -1 | null {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return null
+  if (e.key === 'PageDown') return 1
+  if (e.key === 'PageUp') return -1
+  return null
+}
+
+/** Whether the key belongs to the element that has it rather than to the screen. */
+export function keepsPagingKeys(el: Element | null): boolean {
+  return !!el?.closest('textarea, select, [role="listbox"], [role="dialog"], .modal')
+}
+
+/** Page Up / Page Down scroll the screen shown inside `root` (its tab panel). */
+export function usePageKeys(root: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const direction = pageDirection(e)
+      if (direction === null || e.defaultPrevented || keepsPagingKeys(e.target instanceof Element ? e.target : null)) return
+      if (document.querySelector('.modal-overlay')) return
+      const panel = root.current?.querySelector<HTMLElement>('.tab-panel:not([hidden])')
+      if (!panel) return
+      e.preventDefault()
+      panel.scrollBy({ top: direction * Math.max(40, panel.clientHeight - 40) })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [root])
 }
 
 // ---- Menu fit: the menu's top level (Main Menu and every group, closed) always fits the height it has. When the chosen menu size would not fit (a short window,

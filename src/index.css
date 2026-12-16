@@ -705,3 +705,71 @@ input.crit-empty { flex: none; width: 14px; height: 14px; margin: 0 0 6px; curso
 /* Click and drag to move a panel (components/dragScroll.ts): the hand while dragging, and no text selected on the way. */
 body.drag-scrolling, body.drag-scrolling * { cursor: grabbing !important; user-select: none !important; }
 .appbar .appbar-fullscreen { color: var(--on-accent); }
+
+/* ---- Compact desktop layout (reviewer: "fit the screen on ONE full screen of a big monitor; Ctrl +/- or the % button to enlarge"). Tighter spacing, smaller
+   boxes and denser field grids everywhere; the Page % control in the top bar and Ctrl +/- make a screen larger when wanted (components/shellHooks.ts). ---- */
+:root { font-size: 13px; --control-h: 28px; --button-min-w: 72px; }
+.shell { grid-template-rows: 48px minmax(0, 1fr); }
+.shell.narrow .app-menu { top: calc(48px / var(--menu-zoom, 1)); }
+.menu-scrim { inset: 48px 0 0; }
+.menu-frame { top: calc(54px / var(--menu-zoom, 1)); max-height: calc((100vh - 66px) / var(--menu-zoom, 1)); }
+.shell.narrow .menu-frame { top: calc(48px / var(--menu-zoom, 1)); }
+.toasts { top: 52px; }
+.appbar-title { font-size: 18px; }
+.icon-button { width: 32px; height: 32px; }
+button { padding: 4px 12px; }
+input, select, textarea { padding: 3px 8px; }
+.menu-link, .menu-group-head, button.menu-home { padding: 4px 12px; font-size: 13.5px; }
+.menu-group-head, .menu-home { padding-block: 6px; }
+.tab-panel { padding: 8px 10px; }
+.tab-panel > :first-child > h2:first-child, .content .screen-head > h2 { margin-bottom: 8px; padding: 5px 12px; font-size: 15px; }
+.content .screen-head { margin-bottom: 8px; }
+.search { margin-bottom: 8px; gap: 6px; }
+.search input:not([type='radio']):not([type='checkbox']) { width: 220px; }
+.registration, .screen-form { gap: 8px; }
+.registration fieldset { padding: 6px 12px 10px; gap: 6px 12px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); border-radius: 8px; }
+.fields { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 12px; }
+.gl-fields { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 12px; }
+.access-groups { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.check-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.form-field { gap: 1px; }
+.form-field > span { font-size: 11.5px; }
+.check-field { min-height: var(--control-h); gap: 6px; }
+.grid th, .grid td { padding: 4px 8px; }
+.grid tr.empty-row td { padding: 12px 8px; }
+.table-wrap { max-height: 360px; }
+.tabs button { padding: 5px 12px; }
+.tab-body { padding: 10px; }
+.tab-actions { margin-bottom: 8px; }
+.card-pair { gap: 8px; }
+.modal-head { padding: 8px 12px; }
+.modal-body { padding: 12px; gap: 8px; }
+.dk { gap: 6px; --control-h: 26px; }
+.dk-band { padding: 5px 10px; gap: 6px 18px; }
+.dk-panel { padding: 6px 10px; }
+.dk-actions { padding: 5px 10px; }
+.page-tabs { padding-top: 4px; }
+
+/* ---- Deep, medium and light tones of the colour theme, so the screen reads in layers and is easy on the eyes: deep for title bars and the screen's tab, medium
+   for frame captions and list headings, light for the frames themselves; the boxes stay white so what is typed stands out. ---- */
+:root {
+  --tone-deep: var(--title-bar);
+  --tone-medium: color-mix(in srgb, var(--accent) 20%, var(--surface));
+  --tone-light: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+:root:not([data-theme='dark']) { --bg: color-mix(in srgb, var(--accent) 7%, #eef1f6); --menu-bg: color-mix(in srgb, var(--accent) 4%, #fff); }
+.registration fieldset, .dk-band, .dk-panel, .dk-actions, .tab-body, .crit-frame { background: var(--tone-light); border-color: color-mix(in srgb, var(--accent) 18%, transparent); }
+.registration fieldset:disabled { background: var(--surface-2); }
+.registration legend, .crit-frame > legend { padding: 1px 10px; border-radius: 4px; background: var(--tone-medium); color: var(--accent-strong); }
+.grid th { background: var(--tone-medium); }
+.tabs button.active { background: var(--tone-medium); border-radius: 6px 6px 0 0; }
+.page-tabs { background: var(--tone-light); }
+.page-tab { background: var(--tone-medium); border-color: transparent; }
+.page-tab.active { background: var(--tone-deep); }
+.menu-frame-title { background: var(--tone-medium); }
+
+/* The Page % control in the top bar: smaller, the size, larger (click the size for 100%). */
+.zoom-control { display: inline-flex; align-items: center; gap: 1px; padding: 2px; border-radius: 999px; background: rgb(255 255 255 / 14%); }
+.zoom-control button { min-height: 0; padding: 2px 8px; border-radius: 999px; background: none; color: var(--on-accent); font-size: 12.5px; font-weight: 600; }
+.zoom-control button:hover:not(:disabled) { background: rgb(255 255 255 / 20%); transform: none; }
+.zoom-control button.zoom-step { width: 24px; padding: 0; font-size: 15px; line-height: 22px; }

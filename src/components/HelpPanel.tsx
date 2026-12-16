@@ -11,6 +11,8 @@ const shortcuts: [string, string][] = [
   ['Ctrl +  /  Ctrl −', 'Larger or smaller text of the menu (pointer over the menu) or of the page'],
   ['Ctrl 0', 'Text back to 100%'],
   ['Ctrl + mouse wheel', 'The same, over the menu or the page'],
+  ['−  100%  +', 'In the top bar: smaller, back to 100%, larger, for the page'],
+  ['Page Down  /  Page Up', 'Move the screen down or up by a screenful (not in a multi-line box or a drop-down)'],
   ['Enter', 'In a filter box: run the search (Show / Search) on most screens'],
   ['Esc', 'Close a dialog or a menu'],
 ]
