@@ -9,7 +9,7 @@ import { FieldGrid } from '../../components/FieldGrid'
 import type { Field } from '../../components/FieldGrid'
 import { formatMoney, formatValue } from '../../lib/format'
 import type { Row } from '../../lib/format'
-import { patientValue } from './caseEnquiryRules'
+import { patientValue, payTypeText, stayTypeText } from './caseEnquiryRules'
 
 type SearchBy = 'number' | 'member' | 'patient' | 'ic' | 'policy'
 
@@ -40,34 +40,62 @@ const searchColumns: Column[] = [
   { key: 'FinalDiag', label: 'Final Diagnosis' },
 ]
 
-const detailFields: Field[] = [
-  { label: 'Case No', key: 'CASNumber' },
-  { label: 'Case Status', key: 'CASStatus' },
-  { label: 'Claimability', key: 'CASClaimability' },
-  { label: 'Pending', key: 'CASPending' },
-  { label: 'Reg Date', key: 'CaseRegDate' },
-  { label: 'Admitted', key: 'CASDateAdmitted' },
-  { label: 'Discharged', key: 'CASDischargeDate' },
-  { label: 'Stay Type', key: 'CASStayType' },
-  { label: 'Pay Type', key: 'CASPAYType' },
-  { label: 'Claim Nature', key: 'ClaimNatureCode' },
+// The Detail tab as the old screen laid it out: like data together, labels on the left of their boxes. Short codes, dates and numbers in three
+// columns; names and long texts in a wide column on the right; the LGs (first issued is the initial, last the final) in a frame of their own.
+const shortColumns: Field[][] = [
+  [
+    { label: 'Case No', key: 'CASNumber' },
+    { label: 'Member No', key: 'MBMNumber' },
+    { label: 'Patient Cov ID', key: 'MBMPatientCovID' },
+    { label: 'Admit Date', key: 'CASDateAdmitted' },
+    { label: 'Reg Date', key: 'CaseRegDate' },
+    { label: 'Discharge Dt', key: 'CASDischargeDate' },
+  ],
+  [
+    { label: 'Cashless / Reimb', value: (r) => payTypeText(r.CASPAYType) },
+    { label: 'Pending', key: 'CASPending' },
+    { label: 'IP / OP / DC', value: (r) => stayTypeText(r.CASStayType) },
+    { label: 'Link Case', key: 'LINKCASNo' },
+    { label: 'VIP', key: 'VIPInd' },
+    { label: 'Case Status', key: 'CASStatus' },
+  ],
+  [
+    { label: 'R&B Days', key: 'RoomBoardDay' },
+    { label: 'Claimability', key: 'CASClaimability' },
+    { label: 'Invoice No', key: 'CASInvNo' },
+    { label: 'Opened By', key: 'CaseOpenBy' },
+  ],
+]
+
+const wideColumn: Field[] = [
+  { label: 'Patient Name', value: (r) => patientValue(r, 'MBMCName', 'MBMName') },
+  { label: 'Member Name', key: 'MBMName' },
   { label: 'Hospital', value: (r) => text(r, 'HOSName') + (r.CASHOSName ? ` / ${formatValue(r.CASHOSName)}` : '') },
-  { label: 'Attending Doctor', value: (r) => joinList(r, 'CASAttendDoctor', 5) },
+  { label: 'Attending Dr.', value: (r) => joinList(r, 'CASAttendDoctor', 5) },
   { label: 'Anaesthetist', value: (r) => joinList(r, 'CASAnaesName', 3) },
+  { label: 'Admit Reason', key: 'CASAdmissionReason' },
   { label: 'Referred By', key: 'ReferedBy' },
-  { label: 'Admission Reason', key: 'CASAdmissionReason', wide: true },
-  { label: 'LG Amount', value: (r) => money(r.CASLGAmt) },
-  { label: 'Reserve Amount', value: (r) => money(r.CASReserveAmount) },
-  { label: 'Room & Board Days', key: 'RoomBoardDay' },
-  { label: 'Linked Case', key: 'LINKCASNo' },
+  { label: 'Acc / Illness', key: 'ClaimNatureCode' },
   { label: 'Doc Type / Date', value: (r) => text(r, 'CASDocType', 'CASDocDate') },
-  { label: 'Invoice No', key: 'CASInvNo' },
-  { label: 'Opened By', key: 'CaseOpenBy' },
-  { label: 'VIP', key: 'VIPInd' },
-  { label: 'Membership No', key: 'MBMNumber' },
-  { label: 'Member', key: 'MBMName' },
-  { label: 'Patient', value: (r) => patientValue(r, 'MBMCName', 'MBMName') },
-  { label: 'Cover ID', key: 'MBMPatientCovID' },
+]
+
+const lgColumns: Field[][] = [
+  [
+    { label: 'Initial LG No', key: 'InitialLGNo' },
+    { label: 'Final LG No', key: 'FinalLGNo' },
+  ],
+  [
+    { label: 'Initial LG Dt', key: 'InitialLGDate' },
+    { label: 'Final LG Dt', key: 'FinalLGDate' },
+  ],
+  [
+    { label: 'Initial LG Amt', value: (r) => (r.InitialLGNo == null ? '' : money(r.InitialLGAmt)) },
+    { label: 'Final LG Amt', value: (r) => (r.FinalLGNo == null ? '' : money(r.FinalLGAmt)) },
+    { label: 'Reserve Amt', value: (r) => money(r.CASReserveAmount) },
+  ],
+]
+
+const memberFields: Field[] = [
   { label: 'Patient DOB', value: (r) => patientValue(r, 'MBMCDOB', 'MBMDOB') },
   { label: 'IC/BC/PP', key: 'MBMIcBcPp' },
   { label: 'Policy No', key: 'MBMPolicyNo' },
@@ -80,8 +108,49 @@ const detailFields: Field[] = [
   { label: 'Payor Eff / Exp', value: (r) => `${formatValue(r.MBMPayorEffDate)} - ${formatValue(r.MBMPayorExpDate)}` },
   { label: 'Group Company', key: 'GRPCompany' },
   { label: 'GL Issuance', key: 'MBMGLIssuance' },
+  { label: 'LG Amount (case)', value: (r) => money(r.CASLGAmt) },
   { label: 'Plan Special Note', key: 'PLNSpecialNote', wide: true },
 ]
+
+const fieldText = (f: Field, row: Row) => (f.value ? f.value(row) : formatValue(f.key ? row[f.key] : ''))
+
+function LabeledColumn({ fields, row }: { fields: Field[]; row: Row }) {
+  return (
+    <dl className="cd-col">
+      {fields.map((f) => (
+        <div key={f.label} className={f.wide ? 'cd-row wide' : 'cd-row'}>
+          <dt>{f.label}</dt>
+          <dd>{fieldText(f, row) || '\u00a0'}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function CaseDetail({ row }: { row: Row }) {
+  return (
+    <>
+      <div className="case-detail">
+        <section className="cd-frame cd-short" aria-label="Case">
+          {shortColumns.map((fields, i) => (
+            <LabeledColumn key={i} fields={fields} row={row} />
+          ))}
+        </section>
+        <section className="cd-frame cd-wide" aria-label="Patient and admission">
+          <LabeledColumn fields={wideColumn} row={row} />
+        </section>
+        <section className="cd-frame cd-lg" aria-label="Letters of guarantee">
+          {lgColumns.map((fields, i) => (
+            <LabeledColumn key={i} fields={fields} row={row} />
+          ))}
+        </section>
+      </div>
+      <section className="cd-frame cd-member" aria-label="Member and plan">
+        <LabeledColumn fields={memberFields} row={row} />
+      </section>
+    </>
+  )
+}
 
 const remarkFields: Field[] = [
   { label: 'Remarks 1', key: 'CASORemarks', wide: true },
@@ -286,7 +355,7 @@ function CaseView({ casNumber, onOpenCase }: { casNumber: string; onOpenCase: (c
               ))}
             </div>
             <div className="tab-body">
-              {tab === 'Detail' && <FieldGrid fields={detailFields} row={d} />}
+              {tab === 'Detail' && <CaseDetail row={d} />}
               {tab === 'Diagnosis' && <DiagnosisTab casNumber={casNumber} />}
               {tab === 'Procedures' && (
                 <>
