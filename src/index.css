@@ -773,3 +773,27 @@ input, select, textarea { padding: 3px 8px; }
 .zoom-control button { min-height: 0; padding: 2px 8px; border-radius: 999px; background: none; color: var(--on-accent); font-size: 12.5px; font-weight: 600; }
 .zoom-control button:hover:not(:disabled) { background: rgb(255 255 255 / 20%); transform: none; }
 .zoom-control button.zoom-step { width: 24px; padding: 0; font-size: 15px; line-height: 22px; }
+
+/* ---- Labels beside the boxes, as on the desktop forms (reviewer: "labels on the left, the data boxes on the right in neat columns; a label on top of its box is
+   hard on the eyes"). Every labelled field is a two-column row: the label in a fixed-width column on the left, the box filling the rest, so the boxes of a frame
+   line up one under the other. A hint or error sits under the box. A multi-line box keeps its label at the top of the row. The membership screens (.dk) set their
+   own label widths. ---- */
+.form-field { grid-template-columns: var(--label-w, 128px) minmax(0, 1fr); column-gap: 8px; row-gap: 1px; align-items: center; }
+.form-field > :first-child { grid-column: 1; line-height: 1.2; overflow-wrap: anywhere; }
+.form-field > :not(:first-child) { grid-column: 2; min-width: 0; }
+.form-field:has(> textarea) > :first-child, .form-field:has(> .doc-list) > :first-child { align-self: start; padding-top: 5px; }
+.form-field > .hint, .form-field > .field-error { grid-column: 2; }
+/* Frames of fields: wider columns, as each now holds a label and its box side by side. */
+.registration fieldset, .fields, .gl-fields, .modal-fields { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); column-gap: 24px; }
+.modal-fields { display: grid; }
+/* A labelled box in an action or search bar: the buttons line up with the row. */
+.actions:has(> .form-field) { align-items: center; }
+.actions > .form-field { --label-w: auto; }
+.actions > .form-field > .field-error, .actions > .form-field > .hint { left: auto; right: 0; }
+/* Selection criteria (Claim Reports): label, box and its "is empty" tick on one row. */
+.crit-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 18px; align-items: center; --label-w: 104px; }
+.crit { align-items: center; }
+input.crit-empty { margin: 0; }
+.crit-grid .check-field { align-self: center; padding-bottom: 0; }
+.crit-grid .form-field { column-gap: 6px; }
+.crit-grid .form-field > span { white-space: normal; text-overflow: clip; }
