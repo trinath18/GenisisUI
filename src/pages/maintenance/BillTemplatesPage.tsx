@@ -335,7 +335,8 @@ export function BillTemplatesPage() {
             <legend>Lines and sections</legend>
             <p className="muted">
               A line rule takes the charge line with that description. A section rule takes every charge line under that heading, unless a line rule takes it. Lines no rule takes are not
-              used; the lines used must add up to the grand total. Small OCR slips (a letter misread or a space dropped) still match.
+              used; the lines used must add up to the grand total. Small OCR slips (a letter misread or a space dropped) still match. A * stands for any text, for lines that change from
+              bill to bill: "DR * - CONSULTATION*" takes every doctor's consultation line, "SUB TOTAL*" with no field leaves the sub-totals out. A rule without * wins over one with.
             </p>
             <DataGrid caption="Rules" columns={ruleColumns} rows={editor.rules.lines.map((l, i) => ({ ...l, i }))} rowKey={(r) => String(r.i)} empty="No rule yet." />
             <div className="actions">
