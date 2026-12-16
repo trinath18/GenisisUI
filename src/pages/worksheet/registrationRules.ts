@@ -66,8 +66,14 @@ export interface SummaryRow {
 
 const cents = (v: number | null | undefined) => Math.round((v ?? 0) * 100)
 
-/** The summary rows, calculated beside saved, with whether the two differ by a cent or more (a saved figure is only compared when there is one). */
-export function summaryRows(calculated: CalculationSummary | null, saved: CalculationSummary | null): SummaryRow[] {
+/** The worksheet's amounts a line carries, summed for the summary's totals. */
+export type LineAmounts = Pick<CalculationLine, 'actual' | 'toHospital' | 'toMember'>
+
+/**
+ * The summary rows, calculated beside saved, with whether the two differ by a cent or more (a saved figure is only compared when there is one). Given the
+ * worksheet's lines, the summary also gives the Total Actual Amt, Total Payable to Hosp and Total Due Fr/to Member they add up to.
+ */
+export function summaryRows(calculated: CalculationSummary | null, saved: CalculationSummary | null, lines?: readonly LineAmounts[]): SummaryRow[] {
   if (!calculated) return []
   const row = (label: string, calc: number | null, save: number | null | undefined): SummaryRow => ({
     label,
@@ -75,11 +81,19 @@ export function summaryRows(calculated: CalculationSummary | null, saved: Calcul
     saved: save == null ? '' : formatMoney(save),
     differs: saved != null && save != null && calc != null && cents(calc) !== cents(save),
   })
+  const total = (label: string, pick: (l: LineAmounts) => number): SummaryRow => ({
+    label,
+    calculated: formatMoney((lines ?? []).reduce((sum, l) => sum + pick(l), 0)),
+    saved: '',
+    differs: false,
+  })
   return [
+    ...(lines ? [total('Total Actual Amt', (l) => l.actual)] : []),
     { label: 'Sum of approved', calculated: formatMoney(calculated.sumApproved), saved: '', differs: false },
     row('Co-payment', calculated.coPayment, saved?.coPayment),
     row('Limit exceeded', calculated.limitExceeded, saved?.limitExceeded),
     row('Total approved', calculated.totalApproved, saved?.totalApproved),
+    ...(lines ? [total('Total Payable to Hosp', (l) => l.toHospital), total('Total Due Fr/to Member', (l) => l.toMember)] : []),
     row('Limit before the worksheet', calculated.previousBalance, saved?.previousBalance),
   ]
 }

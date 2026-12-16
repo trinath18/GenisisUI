@@ -12,7 +12,7 @@ import type { GridColumn } from '../../components/DataGrid'
 import { ReadField, SelectField, TextField } from '../../components/Field'
 import { ActionBar, PageShell } from '../../components/Screen'
 import { Tabs } from '../../components/Tabs'
-import { amountText, moneyOrDash } from './enquiryRules'
+import { moneyOrDash } from './enquiryRules'
 import { daysText, differingRows, limitDiffers, summaryRows } from './registrationRules'
 import type { CalculationLine, CalculationResult, SummaryRow } from './registrationRules'
 import { RegisterWorksheet } from './RegisterWorksheet'
@@ -134,9 +134,13 @@ function SavedWorksheetCalculation() {
             </p>
           )}
           <DataGrid caption="Worksheet" columns={gridColumns} rows={result.lines} rowKey={(r) => String(r.slot)} tall />
-          <DataGrid caption="Worksheet summary" columns={summaryColumns} rows={summaryRows(result.calculated, result.saved)} rowKey={(r) => r.label} />
+          <DataGrid
+            caption="Worksheet summary"
+            columns={summaryColumns}
+            rows={summaryRows(result.calculated, result.saved, result.lines)}
+            rowKey={(r) => r.label}
+          />
           {result.calculated && result.saved === null && <p className="muted">No figures were saved with this version, so there is nothing to compare with.</p>}
-          {result.calculated && <p className="muted">Amount due to the member: {amountText(result.lines.reduce((sum, l) => sum + l.toMember, 0))}</p>}
         </>
       )}
     </>

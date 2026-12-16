@@ -138,7 +138,7 @@ export function AdjustmentWorksheetTab({ result, onSaved }: { result: EnquiryRes
       <DataGrid
         caption="Worksheet summary"
         columns={summaryColumns(shown.changed)}
-        rows={summaryRows(shown.summary, shown.changed ? saved.data.summary : null)}
+        rows={summaryRows(shown.summary, shown.changed ? saved.data.summary : null, shown.lines)}
         rowKey={(r) => r.label}
       />
       {editable && (

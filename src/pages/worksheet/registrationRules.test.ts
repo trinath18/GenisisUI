@@ -65,4 +65,25 @@ describe('daysText', () => {
     [7.5, '7.5'],
     [0, '0'],
   ])('%s days is %s', (d, t) => expect(daysText(d)).toBe(t))
+
+  it('summaryRows adds the totals of the lines when they are given', () => {
+    const lines = [
+      { actual: 139, toHospital: 139, toMember: 0 },
+      { actual: 145, toHospital: 145, toMember: -45 },
+    ]
+    const calc: CalculationSummary = { sumApproved: 239, coPayment: 0, limitExceeded: 0, totalApproved: 239, previousBalance: 5000 }
+    const rows = summaryRows(calc, null, lines)
+    expect(rows.map((r) => r.label)).toEqual([
+      'Total Actual Amt',
+      'Sum of approved',
+      'Co-payment',
+      'Limit exceeded',
+      'Total approved',
+      'Total Payable to Hosp',
+      'Total Due Fr/to Member',
+      'Limit before the worksheet',
+    ])
+    const value = (label: string) => rows.find((r) => r.label === label)?.calculated
+    expect([value('Total Actual Amt'), value('Total Payable to Hosp'), value('Total Due Fr/to Member')]).toEqual(['284.00', '284.00', '-45.00'])
+  })
 })

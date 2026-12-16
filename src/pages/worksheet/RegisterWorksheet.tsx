@@ -17,7 +17,7 @@ import { formatDate } from '../../lib/format'
 import { ask, notify } from '../../lib/notifyStore'
 import { paymentSchema } from './adjustmentRules'
 import type { PaymentValues } from './adjustmentRules'
-import { amountText, moneyOrDash } from './enquiryRules'
+import { moneyOrDash } from './enquiryRules'
 import { PaymentFields } from './PaymentFields'
 import { daysText, summaryRows } from './registrationRules'
 import type { CalculationLine, SummaryRow } from './registrationRules'
@@ -161,8 +161,9 @@ function RegisterBody({ form, onRegistered }: { form: RegisterForm; onRegistered
         rowKey={(r) => String(r.slot)}
         tall
       />
-      {shown.summary && <DataGrid caption="Worksheet summary" columns={summaryColumns} rows={summaryRows(shown.summary, null)} rowKey={(r) => r.label} />}
-      <p className="muted">Amount due to the member: {amountText(shown.dueToMember)}</p>
+      {shown.summary && (
+        <DataGrid caption="Worksheet summary" columns={summaryColumns} rows={summaryRows(shown.summary, null, shown.lines)} rowKey={(r) => r.label} />
+      )}
       <RegisterEditor form={form} limits={typed} onRegistered={onRegistered} />
     </>
   )
