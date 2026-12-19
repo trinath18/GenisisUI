@@ -27,7 +27,7 @@ interface AmountRow {
   saved: number | null
 }
 
-const uploadColumns: GridColumn<BillCaptureRow>[] = [
+const uploadInfoColumns: GridColumn<BillCaptureRow>[] = [
   { key: 'file', label: 'Bill', value: (r) => r.fileName },
   { key: 'uploaded', label: 'Uploaded', value: (r) => `${formatDate(r.createdDate)} ${r.createdBy ?? ''}`.trim(), sortBy: (r) => r.createdDate },
   { key: 'state', label: 'State', value: (r) => statusText(r) },
@@ -50,6 +50,7 @@ export function BillUploadPanel({
   const navigate = useNavigate()
   const [captureId, setCaptureId] = useState<number | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [deleting, setDeleting] = useState<number | null>(null)
   const uploads = useQuery({
     queryKey: ['bill-captures', header.caseNo],
     queryFn: async () => (await api.get<BillCaptureRow[]>(`${base}/case/${encodeURIComponent(header.caseNo)}`)).data,
@@ -87,7 +88,41 @@ export function BillUploadPanel({
     }
   }
 
-  const r = review.data
+  /** Removes a bill uploaded by mistake (the server keeps one an invoice was saved from). */
+  async function remove(row: BillCaptureRow) {
+    if (!(await ask(`Do you want to delete the uploaded bill "${row.fileName}" (${formatDate(row.createdDate)})? This cannot be undone.`))) return
+    setDeleting(row.captureId)
+    try {
+      await api.delete(`${base}/${row.captureId}`)
+      notify('Record Deleted', 'success')
+      setCaptureId((id) => (id === row.captureId ? null : id))
+    } catch (e) {
+      notify(errorMessage(e), 'error')
+    } finally {
+      setDeleting(null)
+      await queryClient.invalidateQueries({ queryKey: ['bill-captures', header.caseNo] })
+    }
+  }
+
+  const uploadColumns: GridColumn<BillCaptureRow>[] = [
+    ...uploadInfoColumns,
+    {
+      key: 'delete',
+      label: '',
+      sortable: false,
+      className: 'action-cell',
+      render: (row) => (
+        // The row itself selects the bill on a click, Enter or Space: the button's are kept from it.
+        <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          <Button variant="link" aria-label={`Delete bill ${row.fileName}`} disabled={deleting !== null} onClick={() => void remove(row)}>
+            Delete
+          </Button>
+        </span>
+      ),
+    },
+  ]
+
+  const r = captureId === null ? undefined : review.data
   const step = r ? nextStep(r) : null
   const failed = r ? r.checks.filter((c) => !c.ok) : []
 
@@ -162,7 +197,15 @@ export function BillUploadPanel({
           is saved until you save the invoice.
         </p>
         <Field label="Hospital bill (PDF or image, up to 25 MB)">
-          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp" disabled={uploading} onChange={(e) => void upload(e.target.files)} />
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp"
+            disabled={uploading}
+            onChange={(e) => {
+              void upload(e.target.files)
+              e.target.value = ''
+            }}
+          />
         </Field>
         {captureId !== null && <ReadField label="State" value={statusText(capture.data)} />}
         {(uploads.data?.length ?? 0) > 0 && (
