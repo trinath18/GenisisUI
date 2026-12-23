@@ -19,7 +19,7 @@ export function CaseRegistrationPage() {
   const ed = useCaseEditor()
   const {
     setF, v, set, member, setMember, tab, setTab, chkDOA, chkDOD, panelBlocked, isRepudiated, daysLeft, notificationEnabled,
-    pay, lookups, claimabilityChange, baseRequest, invalidDate, field, sel,
+    lookups, claimabilityChange, baseRequest, invalidDate, field, sel,
   } = ed
   const [caseNo, setCaseNo] = useState('')
   const [saving, setSaving] = useState(false)
@@ -74,7 +74,7 @@ export function CaseRegistrationPage() {
     if (!member) return
     const doa = parseDmy(v('txtDateAdmitted')), dod = parseDmy(v('txtDateDischarge'))
     if (doa && dod && days(dod, doa) > 5 && !(await ask('Admission Period Is More Than 5 Days. Continue?'))) return
-    if (pay === 'AX' && v('txtPolEffDate') !== v('txtMBMEffDate') && !(await ask('Have you checked Take Over clause?'))) return
+    if (member?.takeOverCheck && v('txtPolEffDate') !== v('txtMBMEffDate') && !(await ask('Have you checked Take Over clause?'))) return
     const bad = invalidDate()
     if (bad) return notify(bad, 'error')
     const body = baseRequest()
@@ -149,7 +149,7 @@ export function CaseRegistrationPage() {
     if (!caseNo) { notify('Please Register the case before issuing an LG', 'error'); return }
     if (!v('txtCASLGAmt').trim()) { notify('Please Enter Reserve Amount', 'error'); return }
     if (!v('txtLGTime').trim()) { notify('Please Enter LG Time', 'error'); return }
-    if (pay === 'AX' && v('txtPolEffDate') !== v('txtMBMEffDate') && !(await ask('Have you checked Take Over clause?'))) return
+    if (member?.takeOverCheck && v('txtPolEffDate') !== v('txtMBMEffDate') && !(await ask('Have you checked Take Over clause?'))) return
     if (!(await ask('Are you sure?'))) return
     setDocBusy(true)
     try {

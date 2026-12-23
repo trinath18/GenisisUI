@@ -42,6 +42,8 @@ export interface MemberView {
   lgAllowed: boolean
   alerts: { text: string; critical: boolean }[]
   today: string
+  /** The payor asks for the take-over clause to be checked when the policy dates differ. */
+  takeOverCheck: boolean
 }
 
 export type Form = Record<string, string>
