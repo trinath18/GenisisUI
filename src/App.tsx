@@ -74,6 +74,7 @@ import { CaseAuditReviewPage } from './pages/case/CaseAuditReviewPage'
 import { MmaCptPage } from './pages/case/MmaCptPage'
 import { CasePayClaimPage } from './pages/case/CasePayClaimPage'
 import { CaseNonDisclosurePage } from './pages/case/CaseNonDisclosurePage'
+import { MemberLettersPage } from './features/case/memberLetters/pages/MemberLettersPage'
 import { CaseAsciiPage, ClaimAsciiPage } from './pages/case/AsciiExportPages'
 import { SunPostingPage } from './features/finance/sunPosting/pages/SunPostingPage'
 import { ReceiptEnquiryPage } from './features/finance/receiptEnquiry/pages/ReceiptEnquiryPage'
@@ -208,6 +209,14 @@ export default function App() {
           element={
             <RequireAccess position={Access.CaseNonDisclosure}>
               <CaseNonDisclosurePage />
+            </RequireAccess>
+          }
+        />
+        <Route
+          path="case/member-letters"
+          element={
+            <RequireAccess position={Access.MemberLetters}>
+              <MemberLettersPage />
             </RequireAccess>
           }
         />
