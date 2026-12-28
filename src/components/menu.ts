@@ -59,6 +59,8 @@ export const menuSections: MenuSection[] = [
       { to: '/case/audit-review', label: 'Audit Review', access: Access.CaseAuditReview },
       { to: '/case/pay-claim', label: 'Pay & Claim', access: Access.CasePayClaim },
       { to: '/case/non-disclosure', label: 'Non-Disclosure Info', access: Access.CaseNonDisclosure },
+      { to: '/case/member-letters', label: 'Member Letter Requests', access: Access.MemberLetters },
+      { to: '/case/member-claims', label: 'Member Claims', access: Access.MemberClaims },
       { to: '/case/transfer', label: 'Case Transfer', access: Access.CaseTransfer },
       { to: '/case/panel-hospitals', label: 'Panel Hospital Listing', access: Access.PanelHospitals },
       { to: '/case/mma-cpt', label: 'MMA / CPT Check', access: Access.MmaCpt },

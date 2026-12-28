@@ -50,7 +50,7 @@ describe('the FIS-style menu', () => {
       'Maintenance',
     ])
     const count = (nodes: MenuNode[]): number => nodes.reduce((n, c) => n + (c.kind === 'link' ? 1 : count(c.children)), 0)
-    expect(count(tree)).toBe(107)
+    expect(count(tree)).toBe(109)
   })
 
   it('puts Contribution Billing and Finance under Accounts & Finance, as fixed headings', () => {

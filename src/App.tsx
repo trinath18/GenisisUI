@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { Access, useAuth } from './auth/access'
 import { AppLayout } from './components/AppLayout'
 import { NotMigratedPage } from './pages/HomePage'
+import { MemberClaimsPage } from './features/case/memberClaims/MemberClaimsPage'
+import { MemberLettersPage } from './features/case/memberLetters/MemberLettersPage'
 import { LoginPage } from './pages/LoginPage'
 import { EnquiryPage } from './pages/membership/EnquiryPage'
 import { RegistrationPage } from './pages/membership/RegistrationPage'
@@ -201,6 +203,22 @@ const pageRoutes = (
       element={
         <RequireAccess position={Access.CaseNonDisclosure}>
           <CaseNonDisclosurePage />
+        </RequireAccess>
+      }
+    />
+    <Route
+      path="case/member-claims"
+      element={
+        <RequireAccess position={Access.MemberClaims}>
+          <MemberClaimsPage />
+        </RequireAccess>
+      }
+    />
+    <Route
+      path="case/member-letters"
+      element={
+        <RequireAccess position={Access.MemberLetters}>
+          <MemberLettersPage />
         </RequireAccess>
       }
     />
