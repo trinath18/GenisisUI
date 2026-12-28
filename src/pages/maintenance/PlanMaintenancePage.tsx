@@ -50,6 +50,8 @@ interface PlanRow {
   endAge: number | null
   clientPolicyNo: string | null
   coPayPercent: number | null
+  payClaim: string | null
+  payClaimDays: number | null
 }
 interface SearchResult {
   rows: PlanRow[]
@@ -78,6 +80,7 @@ const yesNo = [
   ['smPlan', 'New SM Plan'],
   ['managementFee', 'Mgmt. Fee'],
   ['disIndicator', 'Dis. Indicator'],
+  ['payClaim', 'Pay & Claim'],
 ] as const
 
 type Form = Record<string, string>
@@ -128,6 +131,7 @@ export function PlanMaintenancePage() {
         startAge: num(form.startAge),
         endAge: num(form.endAge),
         coPayPercent: num(form.coPayPercent),
+        payClaimDays: form.payClaim === 'Y' ? num(form.payClaimDays) : null,
         effectiveDate: form.effectiveDate || null,
         plans: lines.slice(0, count).map((l) => ({ code: isS ? l.code : null, description: l.description })),
       }
@@ -178,6 +182,7 @@ export function PlanMaintenancePage() {
       clientPlan: text(r.clientPlan),
       clientPolicyNo: text(r.clientPolicyNo),
       coPayPercent: text(r.coPayPercent),
+      payClaimDays: text(r.payClaimDays),
     }
     for (const [key] of yesNo) f[key] = text(r[key]).toUpperCase()
     setEditing(r)
@@ -198,7 +203,7 @@ export function PlanMaintenancePage() {
   }
   const onSearch = () => {
     const f: Form = {}
-    for (const k of ['healthCode', 'payorCode', 'groupCompany', 'productCategory', 'topUpStatus', 'coPayment', 'sof', 'specialGracePeriod', 'meal', 'nursing', 'tax', 'mri', 'disIndicator'])
+    for (const k of ['healthCode', 'payorCode', 'groupCompany', 'productCategory', 'topUpStatus', 'coPayment', 'sof', 'specialGracePeriod', 'meal', 'nursing', 'tax', 'mri', 'disIndicator', 'payClaim'])
       if (form[k]) f[k] = form[k]
     if (isS && lines[0].code) f.planCode = lines[0].code
     if (!remove.isPending) remove.reset()
@@ -233,6 +238,7 @@ export function PlanMaintenancePage() {
       value: (r) => `${r.annualLimitInd ?? '-'} / ${r.premiumInd ?? '-'} / ${r.mcoInd ?? '-'}`,
     },
     { key: 'clientPlan', label: 'Client Plan', value: (r) => r.clientPlan ?? '' },
+    { key: 'payClaim', label: 'Pay & Claim', value: (r) => (r.payClaim === 'Y' ? `Yes, ${r.payClaimDays} days` : r.payClaim === 'N' ? 'No' : 'Not set') },
     {
       key: 'actions',
       label: '',
@@ -288,6 +294,11 @@ export function PlanMaintenancePage() {
           {form.specialGracePeriod === 'Y' && (
             <Field label="Special GPeriod Days *">
               <input type="number" min={0} max={999} value={form.specialGracePeriodDays ?? ''} onChange={set('specialGracePeriodDays')} />
+            </Field>
+          )}
+          {form.payClaim === 'Y' && (
+            <Field label="Pay & Claim: Days After Visit *">
+              <input type="number" min={1} max={3650} value={form.payClaimDays ?? ''} onChange={set('payClaimDays')} />
             </Field>
           )}
           <Field label="Effective Date *">
