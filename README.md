@@ -34,7 +34,8 @@ to the API; set `GENISIS_API_URL` to point the proxy elsewhere, or `VITE_API_URL
   - Upload Membership Excel / Generate Membership ASCII (Pluto) (`frmMembershipExcelPluto`, `frmMembershipASCIIPluto`)
   - Temp MBM Reg (`FrmTempMBMReg`): the Registration form pre-filled from a previous membership as a renewal
   - Temp MBM Adj (`FrmTempMBMAdj`): the Adjustment screen for memberships of temporary payors only
-- Case > Member Letter Requests (new, not in the desktop): guarantee letter requests from the member portal, to question, decline or link to a case (`docs/member-portal.md` in Genisis)
+- Case > Member Letter Requests (new, not in the desktop): guarantee letter requests from the member portal, to question, decline or link to a case (`docs/member-portal.md` in GenesisMember)
+- Case > Member Claims (new, not in the desktop): hospital bills members paid and claim back in the member portal, to question, decline or link to a case
 - Maintenance: Plan, Benefits, Entity, Accounts, Account Transaction (`frmMMASchedule`), MMA (Procedures/OPCS, `frmMMAEntry`) and Security: Department (`frmGroupMaintenance`), Role Management (`frmUserMaintenance`) and User Permission (`frmUserPermissionMaintenance`, with the access matrix)
 
 ## Code structure

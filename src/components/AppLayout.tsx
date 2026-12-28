@@ -59,6 +59,7 @@ const sections: { label: string; prefix: string; note?: string; items: { to: str
         { to: '/case/enquiry', label: 'Enquiry', access: Access.CaseEnquiry, group: 'Case Workflow' },
         { to: '/case/tracking', label: 'Tracking', access: Access.CaseTracking, group: 'Case Workflow' },
         { to: '/case/member-letters', label: 'Member Letter Requests', access: Access.MemberLetters, group: 'Case Workflow' },
+        { to: '/case/member-claims', label: 'Member Claims', access: Access.MemberClaims, group: 'Case Workflow' },
         { to: '/case/listing', label: 'Inpatient Case Listing', access: Access.CaseListing, group: 'Review & Listing' },
         { to: '/case/audit-review', label: 'Audit Review', access: Access.CaseAuditReview, group: 'Review & Listing' },
         { to: '/case/pay-claim', label: 'Pay & Claim', access: Access.CasePayClaim, group: 'Review & Listing' },

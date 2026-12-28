@@ -61,8 +61,9 @@ export const Access = {
   CasePayClaim: 12,
   CaseAuditReview: 12,
   CaseNonDisclosure: 12,
-  // New, not in the desktop: gated like Case > Registration, where a member's request becomes a case.
+  // New, not in the desktop: gated like Case > Registration, where a member's request or claim becomes a case.
   MemberLetters: 11,
+  MemberClaims: 11,
   PanelHospitals: 7,
   MmaCpt: 1,
   // Worksheet menu. Registration (22) and Adjustment (23) are the positions the desktop's scan codes LOW001 / LOW002 checked, Tracking (24)

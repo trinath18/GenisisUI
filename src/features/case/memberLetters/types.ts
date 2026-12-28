@@ -1,7 +1,6 @@
 /** Contracts of /api/case/member-letters (Genisis.Api/MemberPortal/MemberLetters.cs). */
 
-/** S submitted, V under review (linked to a case), I waiting for the member, D declined. */
-export type RequestStatus = 'S' | 'V' | 'I' | 'D'
+import type { MemberRequestDocument, MemberRequestEvent, RequestStatus } from '../memberRequests/types'
 
 export interface MemberLetterRow {
   requestNo: string
@@ -31,24 +30,8 @@ export interface MemberLetterRequest extends MemberLetterRow {
   limitLeft: number | null
 }
 
-export interface MemberLetterEvent {
-  status: RequestStatus
-  note: string | null
-  /** The staff user; null for the member. */
-  byUser: string | null
-  at: string
-}
-
-export interface MemberLetterDocument {
-  documentId: number
-  fileName: string
-  contentType: string
-  bytes: number
-  uploadedAt: string
-}
-
 export interface MemberLetterDetail {
   request: MemberLetterRequest
-  events: MemberLetterEvent[]
-  documents: MemberLetterDocument[]
+  events: MemberRequestEvent[]
+  documents: MemberRequestDocument[]
 }
